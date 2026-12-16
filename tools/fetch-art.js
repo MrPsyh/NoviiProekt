@@ -14,7 +14,7 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 const API = 'https://commons.wikimedia.org/w/api.php';
-const UA = 'LesefreundImporter/0.3 (educational reading app; cover art from public domain)';
+const UA = 'LesiImporter/0.3 (educational reading app; cover art from public domain)';
 const ART_DIR = path.join(ROOT, 'app', 'covers', 'art');
 const CREDITS = path.join(ROOT, 'app', 'covers', 'credits.json');
 const CAND = path.join(__dirname, '.cache', 'art-candidates.json');

@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Lesefreund</string>
-    <string name="title_activity_main">Lesefreund</string>
-    <string name="package_name">app.lesefreund.reader</string>
-    <string name="custom_url_scheme">app.lesefreund.reader</string>
+    <string name="app_name">Lesi</string>
+    <string name="title_activity_main">Lesi</string>
+    <string name="package_name">app.lesi.reader</string>
+    <string name="custom_url_scheme">app.lesi.reader</string>
 </resources>

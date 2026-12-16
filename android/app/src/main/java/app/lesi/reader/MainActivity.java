@@ -1,4 +1,4 @@
-package app.lesefreund.reader;
+package app.lesi.reader;
 
 import com.getcapacitor.BridgeActivity;
 

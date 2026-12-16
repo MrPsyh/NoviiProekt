@@ -1,6 +1,6 @@
 {
-  "appId": "app.lesefreund.reader",
-  "appName": "Lesefreund",
+  "appId": "app.lesi.reader",
+  "appName": "Lesi",
   "webDir": "app",
   "backgroundColor": "#fbf8f3",
   "android": { "allowMixedContent": false },

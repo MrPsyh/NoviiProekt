@@ -2,7 +2,7 @@
 // соблюдение Retry-After при 429. Используется импортёром книг.
 'use strict';
 const API = 'https://de.wikisource.org/w/api.php';
-const UA = 'LesefreundImporter/0.2 (educational German reading app; book import script)';
+const UA = 'LesiImporter/0.2 (educational German reading app; book import script)';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let last = 0;
 const GAP = Number(process.env.WS_GAP_MS || 1500);

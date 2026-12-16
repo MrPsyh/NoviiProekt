@@ -1,6 +1,6 @@
 {
-  "name": "Lesefreund — Deutsch lesen",
-  "short_name": "Lesefreund",
+  "name": "Lesi — Deutsch lesen",
+  "short_name": "Lesi",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#fbf8f3",

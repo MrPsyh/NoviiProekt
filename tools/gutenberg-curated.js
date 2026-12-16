@@ -22,7 +22,7 @@ const dir = (id) => { const s = String(id); return `${MIRROR}/${s.length === 1 ?
 async function get(url, as = 'text') {
   for (let i = 0; i < 4; i++) {
     try {
-      const r = await fetch(url, { signal: AbortSignal.timeout(120_000), headers: { 'User-Agent': 'LesefreundImporter/0.3' } });
+      const r = await fetch(url, { signal: AbortSignal.timeout(120_000), headers: { 'User-Agent': 'LesiImporter/0.3' } });
       if (r.status === 404) return null;
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return as === 'buf' ? Buffer.from(await r.arrayBuffer()) : as === 'json' ? r.json() : r.text();

@@ -152,18 +152,18 @@ export async function quoteCard(text, bookId) {
   if (meta) { x.fillText(`— ${meta.author}`, 100, y + 50); x.font = 'italic 34px Georgia, serif'; x.fillText(meta.title, 100, y + 100); }
   // підпис-водяний знак
   x.globalAlpha = 0.9; x.fillStyle = '#fff'; owlPath(x, 120, 1230, 0.9);
-  x.font = '800 34px system-ui, sans-serif'; x.fillText('LESEFREUND', 175, 1245);
+  x.font = '800 34px system-ui, sans-serif'; x.fillText('LESI', 175, 1245);
   x.globalAlpha = 0.6; x.font = '28px system-ui, sans-serif'; x.fillText('Deutsch lesen · Wörter lernen', 175, 1285);
   x.globalAlpha = 1;
   const url = c.toDataURL('image/png');
   openSheet(`<img class="quote-img" src="${url}" alt="">
-    <div class="sheet-actions"><button class="btn" id="shr">↗ ${t('shareQuote')}</button><a class="btn ghost" download="lesefreund-quote.png" href="${url}">⬇ ${t('download')}</a></div>`);
+    <div class="sheet-actions"><button class="btn" id="shr">↗ ${t('shareQuote')}</button><a class="btn ghost" download="lesi-quote.png" href="${url}">⬇ ${t('download')}</a></div>`);
   $('#shr').onclick = async () => {
     try {
       const blob = await (await fetch(url)).blob();
-      const file = new File([blob], 'lesefreund-quote.png', { type: 'image/png' });
-      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text: `„${text}“ — Lesefreund` });
-      else await navigator.share?.({ text: `„${text}“${meta ? ` — ${meta.author}` : ''} · Lesefreund` });
+      const file = new File([blob], 'lesi-quote.png', { type: 'image/png' });
+      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text: `„${text}“ — Lesi` });
+      else await navigator.share?.({ text: `„${text}“${meta ? ` — ${meta.author}` : ''} · Lesi` });
     } catch {}
   };
 }

@@ -1,5 +1,5 @@
 {
-  "name": "lesefreund",
+  "name": "lesi",
   "version": "0.2.0",
   "private": true,
   "description": "Немецкие книги с мгновенным переводом слов и фраз + локальная админ-панель промокодов",
@@ -32,6 +32,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^7.6.10",
-    "@fontsource/literata": "^5.3.0"
+    "@fontsource/literata": "^5.3.0",
+    "@fontsource/nunito": "^5.3.1"
   }
 }

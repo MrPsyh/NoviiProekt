@@ -1,7 +1,7 @@
 // Книжки з Project Gutenberg прямо в застосунку: великий каталог (books/catalog.json, ~1500 німецьких книжок),
 // завантаження тексту з офіційного дзеркала за запитом, розбір на розділи і збереження на телефоні (IndexedDB),
 // пошук і імпорт будь-якої книжки через Gutendex.
-const MIRRORS = ['https://aleph.pglaf.org', 'https://gutenberg.pglaf.org'];
+const MIRRORS = ['https://www.gutenberg.org', 'https://gutenberg.pglaf.org', 'https://aleph.pglaf.org'];
 const WC = /[\p{L}\p{N}]+/gu;
 const wc = (s) => (s.match(WC) || []).length;
 

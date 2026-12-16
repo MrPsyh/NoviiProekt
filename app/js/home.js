@@ -70,7 +70,7 @@ export async function renderHome(view) {
       <div class="wod-row"><button class="say" data-say="${esc(wod.de)}">🔊</button><div><b class="wod-de">${esc(wod.de)}</b>
       <div class="wod-tr">${esc(wod.tr)}</div></div></div>
       ${wod.context ? `<p class="wod-ctx">${esc(wod.context)}</p>` : ''}</section>` : ''}
-    <p class="about small"><i class="logo">${LOGO_MARK}</i>Lesefreund</p>`;
+    <p class="about small"><i class="logo">${LOGO_MARK}</i>Lesi</p>`;
   view.onclick = (e) => {
     const s = e.target.closest('[data-say]');
     if (s) speak(s.dataset.say);

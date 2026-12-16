@@ -5,15 +5,15 @@
 	<key>GADApplicationIdentifier</key>
 	<string>ca-app-pub-3940256099942544~1458002511</string>
 	<key>NSUserTrackingUsageDescription</key>
-	<string>Дозвольте, щоб реклама в Lesefreund була доречнішою. Без Premium реклама допомагає підтримувати застосунок.</string>
+	<string>Дозвольте, щоб реклама в Lesi була доречнішою. Без Premium реклама допомагає підтримувати застосунок.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Lesefreund використовує мікрофон у вправі «Повтори фразу».</string>
+	<string>Lesi використовує мікрофон у вправі «Повтори фразу».</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Lesefreund перевіряє вимову німецьких слів.</string>
+	<string>Lesi перевіряє вимову німецьких слів.</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>Lesefreund</string>
+        <string>Lesi</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

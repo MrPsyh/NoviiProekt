@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Локальная админ-панель Lesefreund: создание промокодов и публикация «пака» в приложение.
+// Локальная админ-панель Lesi: создание промокодов и публикация «пака» в приложение.
 // Без внешних зависимостей. Запуск: `npm run admin` (или `node admin/server.js`).
 // Открывается на компьютере (http://localhost:4000) и на телефоне в той же Wi‑Fi сети
 // (адрес будет выведен в консоль).
@@ -209,6 +209,33 @@ async function handleApi(req, res, url) {
     writeJson(PACK_FILE, pack);
     return send(res, 200, { ok: true, count: pack.codes.length, file: PACK_FILE });
   }
+  // ---------- ліцензовані книжки (EPUB/TXT від правовласника) ----------
+  const APP_BOOKS = path.join(__dirname, '..', 'app', 'books', 'index.json');
+  if (url.pathname === '/api/books' && req.method === 'GET') {
+    const idx = JSON.parse(fs.readFileSync(APP_BOOKS, 'utf8'));
+    return send(res, 200, { books: idx.filter((b) => b.license).map((b) => ({ id: b.id, title: b.title, author: b.author, words: b.words, cover: b.cover, license: b.license, premium: b.premium, level: b.level })) });
+  }
+  if (url.pathname === '/api/books/upload' && req.method === 'POST') {
+    const chunks = []; let size = 0;
+    for await (const c of req) { size += c.length; if (size > 80e6) return send(res, 413, { error: 'Файл більший за 80 МБ' }); chunks.push(c); }
+    const q = Object.fromEntries(url.searchParams);
+    const { addLicensedBook } = require('../tools/licensed.js');
+    const r = addLicensedBook(Buffer.concat(chunks), q.filename || 'book.epub', {
+      title: q.title || undefined, author: q.author || undefined, licensor: q.licensor, contract: q.contract, until: q.until || null,
+      exclude: (q.exclude || '').toUpperCase().split(/[,\s]+/).filter(Boolean), level: q.level || 'B2',
+      collections: (q.collections || 'world').split(',').filter(Boolean), premium: q.premium !== '0', translator: q.translator || undefined, year: q.year || undefined,
+    });
+    return send(res, 200, { ok: true, book: r });
+  }
+  const bm = /^\/api\/books\/(lic-[\w-]+)$/.exec(url.pathname);
+  if (bm && req.method === 'DELETE') {
+    const idx = JSON.parse(fs.readFileSync(APP_BOOKS, 'utf8'));
+    const b = idx.find((x) => x.id === bm[1]);
+    if (!b) return send(res, 404, { error: 'not found' });
+    fs.writeFileSync(APP_BOOKS, JSON.stringify(idx.filter((x) => x.id !== b.id), null, 1));
+    for (const f of [path.join(__dirname, '..', 'app', 'books', b.id + '.json'), b.cover && path.join(__dirname, '..', 'app', b.cover)]) if (f && fs.existsSync(f)) fs.unlinkSync(f);
+    return send(res, 200, { ok: true });
+  }
   if (url.pathname === '/api/export.csv' && req.method === 'GET') {
     const rows = [['code', 'minutes', 'validUntil', 'note', 'createdAt', 'disabled']]
       .concat(codes.map((c) => [c.code, c.minutes, c.validUntil, c.note, c.createdAt, c.disabled]));
@@ -225,6 +252,11 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   try {
     if (url.pathname.startsWith('/api/')) return await handleApi(req, res, url);
+    if (url.pathname.startsWith('/app/covers/') && isAuthed(req)) {
+      const f = path.join(__dirname, '..', 'app', 'covers', path.basename(decodeURIComponent(url.pathname)));
+      if (!fs.existsSync(f)) return send(res, 404, 'Not found');
+      return send(res, 200, fs.readFileSync(f), { 'Content-Type': f.endsWith('.png') ? 'image/png' : f.endsWith('.svg') ? 'image/svg+xml' : 'image/jpeg' });
+    }
     if (url.pathname === '/' || url.pathname === '/index.html') {
       return send(res, 200, fs.readFileSync(INDEX), {
         'Content-Type': 'text/html; charset=utf-8',
@@ -239,7 +271,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log('\n  Lesefreund — админ-панель промокодов\n');
+  console.log('\n  Lesi — админ-панель промокодов\n');
   console.log(`  На этом компьютере:  http://localhost:${PORT}`);
   for (const list of Object.values(os.networkInterfaces())) {
     for (const a of list || []) {

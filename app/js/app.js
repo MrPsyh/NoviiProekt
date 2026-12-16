@@ -33,7 +33,7 @@ function renderOnboarding(step = 0) {
   const total = 5;
   const demo = 'Der kleine Hund spielt heute im Park.';
   const bodies = [
-    () => `<img class="ob-brand" src="brand.png" alt="Lesefreund"><h1>${t('ob1Title')}</h1><p>${t('ob1Text')}</p>
+    () => `<img class="ob-brand" src="brand.png" alt="Lesi"><h1>${t('ob1Title')}</h1><p>${t('ob1Text')}</p>
       <div class="ob-levels">${LEVELS.map((l) => `<span class="lvl lvl-${l}">${l}</span>`).join('')}</div>`,
     () => `<div class="ob-sticker small" data-sticker="globe"></div><h1>${t('ob2Title')}</h1><p>${t('ob2Text')}</p>
       <div class="lang-grid">${TARGET_LANGS.map((l) => `<button class="lang ${l.code === store.get('targetLang') ? 'on' : ''}" data-code="${l.code}"><span>${l.flag}</span>${esc(l.name)}</button>`).join('')}</div>`,
@@ -48,7 +48,7 @@ function renderOnboarding(step = 0) {
   const canNext = step !== 1 || store.get('targetLang');
   view.innerHTML = `<section class="onboarding watermark">
     <div class="ob-top">${step > 0 ? `<button class="link" id="obBack">← ${t('back')}</button>` : '<span></span>'}
-      <span class="brand"><i class="logo">${LOGO_MARK}</i>Lesefreund</span></div>
+      <span class="brand"><i class="logo">${LOGO_MARK}</i>Lesi</span></div>
     <div class="ob-body" key="${step}">${bodies[step]()}</div>
     <div class="ob-bottom"><div class="dots">${Array.from({ length: total }, (_, i) => `<span class="dot ${i === step ? 'on' : ''}"></span>`).join('')}</div>
       <button class="btn big" id="obNext" ${canNext ? '' : 'disabled'}>${step === total - 1 ? t('start') : t('next')}</button></div>
@@ -199,7 +199,7 @@ async function bookSheet(id) {
     </div>
     <div class="stars" id="stars">${[1, 2, 3, 4, 5].map((n) => `<button data-star="${n}" class="${n <= my ? 'on' : ''}" aria-label="${n}">★</button>`).join('')}<small>${my ? t('yourRating') : t('rateBook')}</small></div>
     ${desc(b) ? `<p class="bd-desc">${esc(desc(b))}</p>` : b.subjects?.length ? `<p class="bd-desc muted">${b.subjects.map(esc).join(' · ')}</p>` : ''}
-    <p class="bd-source">© ${t('publicDomain')}${b.year ? ` · ${esc(b.year)}` : ''}${b.translator ? ` · ${t('translationBy')}: ${esc(b.translator)}` : ''}${b.source?.name ? ` · ${t('source')}: ${esc(b.source.name)}` : ''}
+    <p class="bd-source">${b.license ? `© ${esc(b.author)} · ${t('licensedBy')}: ${esc(b.license.licensor)}${b.license.contract ? ` (${esc(b.license.contract)})` : ''}` : `© ${t('publicDomain')}`}${b.year ? ` · ${esc(b.year)}` : ''}${b.translator ? ` · ${t('translationBy')}: ${esc(b.translator)}` : ''}${b.source?.name ? ` · ${t('source')}: ${esc(b.source.name)}` : ''}
       ${b.coverCredit ? `<br>${t('coverArt')}: ${esc(b.coverCredit.artist || '—')}${b.coverCredit.date ? ` (${esc(b.coverCredit.date)})` : ''} · ${esc(b.coverCredit.license || '')}` : ''}</p>
     <div class="sheet-actions">${locked(b)
       ? `<button class="btn" id="gp">★ ${t('goPremium')}</button><button class="btn ghost" id="ad1">▶ ${t('unlockByAd')}</button>`
@@ -334,7 +334,7 @@ function renderSettings() {
       <button class="btn ghost" id="tut">${t('showTutorial')}</button>
       <button class="btn danger" id="reset">${t('resetAll')}</button>
     </div>
-    <p class="about"><i class="logo">${LOGO_MARK}</i> Lesefreund 0.2<br>${t('aboutBooks')}</p>`;
+    <p class="about"><i class="logo">${LOGO_MARK}</i> Lesi 0.2<br>${t('aboutBooks')}</p>`;
   $('#tl').onchange = (e) => store.set('targetLang', e.target.value);
   $('#ul').onchange = (e) => { store.set('uiLang', e.target.value); setUiLang(e.target.value); renderSettings(); renderTabbar(); selbarLabels(); };
   $('#fs').oninput = (e) => { store.set('fontSize', +e.target.value); $('#fsv').textContent = e.target.value + 'px'; applyTheme(); };

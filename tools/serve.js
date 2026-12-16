@@ -26,7 +26,7 @@ http.createServer((req, res) => {
     res.end(data);
   });
 }).listen(PORT, '0.0.0.0', () => {
-  console.log(`\n  Lesefreund запущен: http://localhost:${PORT}`);
+  console.log(`\n  Lesi запущен: http://localhost:${PORT}`);
   for (const list of Object.values(os.networkInterfaces()))
     for (const a of list || []) if (a.family === 'IPv4' && !a.internal) console.log(`  С телефона:        http://${a.address}:${PORT}`);
   console.log('');

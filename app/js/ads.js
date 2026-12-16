@@ -64,7 +64,7 @@ function fakeAd(rewarded) {
     el.className = 'fake-ad';
     let left = rewarded ? 5 : 3;
     el.innerHTML = `<div class="fa-box"><small>${t('adLabel')} · TEST</small><div class="fa-owl" data-sticker="star"></div>
-      <b>Lesefreund Premium</b><p>${t('adPitch')}</p><button class="btn" disabled id="faClose">${left}</button></div>`;
+      <b>Lesi Premium</b><p>${t('adPitch')}</p><button class="btn" disabled id="faClose">${left}</button></div>`;
     document.body.appendChild(el);
     const btn = el.querySelector('#faClose');
     const timer = setInterval(() => {

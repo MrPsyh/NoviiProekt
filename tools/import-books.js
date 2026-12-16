@@ -216,7 +216,7 @@ function metaOf(e, words, chapters, page, ws = {}) {
     id: e.id, title: e.title || ws.title, author: e.author || ws.author, authorYears: e.authorYears || null, year: e.year || ws.year || null,
     translator: e.translator || ws.translator || null, level: e.level, premium: !!e.premium, collections: e.collections,
     description: e.description, words, chapters,
-    source: page ? { name: 'Wikisource', url: 'https://de.wikisource.org/wiki/' + encodeURIComponent(page.replace(/ /g, '_')) } : { name: 'Lesefreund' },
+    source: page ? { name: 'Wikisource', url: 'https://de.wikisource.org/wiki/' + encodeURIComponent(page.replace(/ /g, '_')) } : { name: 'Lesi' },
   };
 }
 
@@ -234,7 +234,7 @@ if (require.main === module && args.includes('--clean')) {
   for (const e of catalog) {
     if (only.length && !only.includes(e.id)) continue;
     const file = path.join(OUT, e.id + '.json');
-    if (e.chapters) { // власні тексти Lesefreund прямо в каталозі
+    if (e.chapters) { // власні тексти Lesi прямо в каталозі
       fs.writeFileSync(file, JSON.stringify({ id: e.id, chapters: e.chapters }));
       const words = wc(e.chapters.map((c) => c.paragraphs.join(' ')).join(' '));
       index.set(e.id, metaOf(e, words, e.chapters.length, null));

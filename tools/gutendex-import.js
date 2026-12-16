@@ -37,7 +37,7 @@ fs.mkdirSync(OUT, { recursive: true });
 async function get(url, as = 'json', tries = 6) {
   for (let i = 0; i < tries; i++) {
     try {
-      const r = await fetch(url, { headers: { 'User-Agent': 'LesefreundImporter/0.2 (educational reading app)' }, signal: AbortSignal.timeout(90_000) });
+      const r = await fetch(url, { headers: { 'User-Agent': 'LesiImporter/0.2 (educational reading app)' }, signal: AbortSignal.timeout(90_000) });
       if (r.status === 429 || r.status >= 500) throw new Error('HTTP ' + r.status);
       if (!r.ok) return null;
       return as === 'json' ? await r.json() : await r.text();

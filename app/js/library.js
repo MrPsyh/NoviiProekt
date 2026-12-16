@@ -15,11 +15,26 @@ export function loadIndex() {
     .then(([local, remote, catalog]) => {
       const seen = new Set(local.map((b) => b.id));
       const add = (list) => list.filter((b) => !seen.has(b.id) && seen.add(b.id));
-      return [...local, ...add(store.get('imported') || []), ...add(remote), ...add(catalog)];
+      return [...local.filter(licenseOk), ...add(store.get('imported') || []), ...add(remote), ...add(catalog)];
     });
   return indexPromise;
 }
 export function resetIndex() { indexPromise = null; }
+
+// Ліцензовані книжки: ховаємо, якщо строк ліцензії минув або країна пристрою виключена договором.
+// Країна — з налаштувань мови пристрою (de-DE → DE). Для суворого обмеження країн використовуйте ще й
+// окремі налаштування доступності в Google Play / App Store.
+function deviceCountry() {
+  const loc = (navigator.languages?.[0] || navigator.language || '').split('-');
+  return (loc[loc.length - 1] || '').toUpperCase();
+}
+function licenseOk(b) {
+  const l = b.license;
+  if (!l) return true;
+  if (l.until && new Date(l.until + 'T23:59:59') < new Date()) return false;
+  if (l.exclude?.length && l.exclude.includes(deviceCountry())) return false;
+  return true;
+}
 
 async function loadRemote(id) {
   const url = `${BOOKS_CDN_URL.replace(/\/$/, '')}/${id}.json`;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Lesefreund — Админка</title>
+<title>Lesi — Админка</title>
 <style>
   :root { --bg:#f4f5f8; --card:#fff; --text:#1f2430; --muted:#6b7280; --line:#e3e5ea; --accent:#1d3557; --ok:#2a9d8f; --err:#d62828; --warn:#f4a261; color-scheme: light; }
   @media (prefers-color-scheme: dark) { :root { --bg:#121419; --card:#1c1f26; --text:#e8e6e1; --muted:#9aa0aa; --line:#2c3039; --accent:#8fb3e8; color-scheme: dark; } }
@@ -70,7 +70,7 @@ function duration(min) {
 const fmt = (iso) => iso ? new Date(iso).toLocaleString('ru-RU', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }) : '';
 
 function renderLogin(err = '') {
-  app.innerHTML = `<div class="card login"><h2>🔐 Lesefreund — админка</h2>
+  app.innerHTML = `<div class="card login"><h2>🔐 Lesi — админка</h2>
     <form id="lf" class="grid" style="grid-template-columns:1fr">
       <label>Пароль<input id="pw" type="password" autofocus autocomplete="current-password"></label>
       <button>Войти</button></form>
@@ -93,7 +93,7 @@ function render() {
   const list = state.codes.filter((c) => !q || c.code.toLowerCase().includes(q) || (c.note || '').toLowerCase().includes(q));
   const now = Date.now();
   app.innerHTML = `
-  <h1>🎁 Промокоды Lesefreund <span class="row"><a href="/api/export.csv"><button class="ghost small">CSV</button></a><button class="ghost small" id="logout">Выйти</button></span></h1>
+  <h1>🎁 Промокоды Lesi <span class="row"><a href="/api/export.csv"><button class="ghost small">CSV</button></a><button class="ghost small" id="logout">Выйти</button></span></h1>
 
   <div class="banner ${state.stale ? 'stale' : 'fresh'}">
     <div>${state.stale
@@ -112,6 +112,28 @@ function render() {
       <a href="https://console.firebase.google.com" target="_blank"><button class="ghost" style="width:100%">Firebase Analytics<br><small class="muted">кто читает сейчас, популярные книги</small></button></a>
     </div>
     <p class="muted">Эти цифры собирают Google и Apple. Как подключить «сколько людей читает прямо сейчас» — в docs/MONETIZATION.md.</p>
+  </div>
+
+  <div class="card">
+    <h2>📚 Лицензированные книги</h2>
+    <p class="muted">Загрузите EPUB (или TXT), полученный от правообладателя по договору. Текст, главы и оригинальная обложка
+      берутся из файла автоматически. Данные договора показываются в карточке книги.</p>
+    <form id="bf" class="grid">
+      <label style="grid-column:1/-1">Файл книги (EPUB / TXT)<input id="bfile" type="file" accept=".epub,.txt" required></label>
+      <label>Название (если пусто — из файла)<input id="btitle"></label>
+      <label>Автор (если пусто — из файла)<input id="bauthor"></label>
+      <label>Переводчик<input id="btr"></label>
+      <label>Правообладатель (лицензиар)<input id="blic" required placeholder="Verlag …"></label>
+      <label>№ договора<input id="bcon" required></label>
+      <label>Лицензия до<input id="buntil" type="date"></label>
+      <label>Не показывать в странах<input id="bexcl" placeholder="US, FR"></label>
+      <label>Уровень<select id="blevel"><option>A2</option><option>B1</option><option selected>B2</option><option>C1</option></select></label>
+      <label>Коллекция<select id="bcoll"><option value="world">Мировая классика</option><option value="kids">Для детей</option><option value="school-de">Школа Германии</option><option value="school-ua">Школа Украины</option><option value="slavic">Славянская</option><option value="japan">Япония</option><option value="ukraine">Украинские авторы</option><option value="poetry">Поэзия</option></select></label>
+      <label>Доступ<select id="bprem"><option value="1">Premium</option><option value="0">Бесплатно</option></select></label>
+      <button style="grid-column:1/-1">Добавить в приложение</button>
+    </form>
+    <div id="bmsg" class="msg"></div>
+    <ul id="blist" style="list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px"></ul>
   </div>
 
   <div class="card">
@@ -161,6 +183,31 @@ function render() {
   <p class="muted">Как это работает: коды хранятся только здесь (admin/data/codes.json). В приложение уходят лишь их хеши (app/promo-pack.json),
   поэтому из файлов приложения коды узнать нельзя. Отозванные коды не активируются, а Premium, уже выданный ими, снимается у пользователей после публикации и обновления приложения.</p>`;
 
+  const loadBooks = async () => {
+    const r = await api('/api/books');
+    $('#blist').innerHTML = r.books.map((b) => `<li class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0">
+      <span>${b.cover ? `<img src="/app/${esc(b.cover)}" style="width:32px;height:48px;object-fit:cover;vertical-align:middle;border-radius:4px;margin-right:8px">` : ''}
+      <b>${esc(b.title)}</b> — ${esc(b.author)} <span class="muted">· ${b.words} слов · ${esc(b.license.licensor)} ${esc(b.license.contract)}${b.license.until ? ' · до ' + esc(b.license.until) : ''}${b.license.exclude?.length ? ' · без ' + esc(b.license.exclude.join(',')) : ''}</span></span>
+      <button class="danger small" data-bdel="${b.id}">Удалить</button></li>`).join('') || '<li class="muted">Пока нет лицензированных книг</li>';
+  };
+  loadBooks();
+  $('#bf').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = $('#bfile').files[0];
+    const msg = $('#bmsg');
+    msg.className = 'msg'; msg.textContent = 'Загружаю…';
+    const q = new URLSearchParams({ filename: f.name, title: $('#btitle').value, author: $('#bauthor').value, translator: $('#btr').value,
+      licensor: $('#blic').value, contract: $('#bcon').value, until: $('#buntil').value, exclude: $('#bexcl').value,
+      level: $('#blevel').value, collections: $('#bcoll').value, premium: $('#bprem').value });
+    const res = await fetch('/api/books/upload?' + q, { method: 'POST', body: f });
+    const d = await res.json().catch(() => ({}));
+    if (res.ok) { msg.className = 'msg ok'; msg.textContent = `Добавлено: ${d.book.title} (${d.book.words} слов, ${d.book.chapters} глав${d.book.cover ? ', с обложкой' : ''}). Выпустите обновление приложения (npm run sync).`; loadBooks(); }
+    else { msg.className = 'msg err'; msg.textContent = d.error || 'Ошибка'; }
+  };
+  $('#blist').onclick = async (e) => {
+    const b = e.target.closest('[data-bdel]');
+    if (b && confirm('Удалить книгу из приложения?')) { await api('/api/books/' + b.dataset.bdel, { method: 'DELETE' }); loadBooks(); }
+  };
   $('#logout').onclick = async () => { await api('/api/logout', { method: 'POST' }); renderLogin(); };
   $('#publish').onclick = async () => {
     const r = await api('/api/publish', { method: 'POST' });
