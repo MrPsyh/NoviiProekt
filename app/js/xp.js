@@ -17,7 +17,9 @@ export function addXP(n) {
   store.update('xpToday', (x) => (x?.date === d ? { date: d, xp: x.xp + n } : { date: d, xp: n }));
   store.markStudyDay();
   trackWeekXP(n);
-  return levelInfo().level > before; // true = новий рівень
+  const up = levelInfo().level > before;
+  if (up) import('./fun.js').then((m) => m.confetti()).catch(() => {});
+  return up; // true = новий рівень
 }
 export const todayXP = () => { const x = store.get('xpToday'); return x?.date === store.today() ? x.xp : 0; };
 

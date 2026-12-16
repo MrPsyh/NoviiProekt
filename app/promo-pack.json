@@ -1,5 +1,19 @@
 {
   "format": 1,
-  "generatedAt": null,
-  "codes": []
+  "generatedAt": "2026-12-16T21:37:35.633Z",
+  "codes": [
+    {
+      "id": "a1e5c0de01",
+      "h": "e1c381490272519a759b5635872e3171f28372802b6267390508d3925bdb0740",
+      "minutes": 1440,
+      "validUntil": null
+    },
+    {
+      "id": "a1e5c0de02",
+      "h": "f3587e81867a7e8449729c987b39292c8ee3a1f4ce5ade2f25d625cbfb2a93e0",
+      "minutes": 60,
+      "validUntil": null
+    }
+  ],
+  "revoked": []
 }

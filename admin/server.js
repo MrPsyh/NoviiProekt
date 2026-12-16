@@ -33,6 +33,10 @@ const writeJson = (f, v) => {
 };
 let codes = readJson(CODES_FILE, []);
 const saveCodes = () => writeJson(CODES_FILE, codes);
+// Стартові коди (LesiSchule, testerss82…): додаються, якщо їх ще немає в списку.
+for (const seed of readJson(path.join(__dirname, 'seed-codes.json'), [])) {
+  if (!codes.some((c) => c.id === seed.id || normalize(c.code) === normalize(seed.code))) codes.push(seed);
+}
 
 // ---------- пароль ----------
 function hashPassword(pw, salt = crypto.randomBytes(16).toString('hex')) {
@@ -204,6 +208,18 @@ async function handleApi(req, res, url) {
     saveCodes();
     return send(res, 200, { ok: true });
   }
+  if (url.pathname === '/api/stats' && req.method === 'GET') {
+    const appDir = path.join(__dirname, '..', 'app', 'books');
+    const idx = readJson(path.join(appDir, 'index.json'), []);
+    const cat = readJson(path.join(appDir, 'catalog.json'), []);
+    const catList = Array.isArray(cat) ? cat : cat.books || [];
+    return send(res, 200, { books: idx.length + catList.length, licensed: idx.filter((b) => b.license).length });
+  }
+  if (url.pathname === '/api/lan' && req.method === 'GET') {
+    const urls = lanUrls();
+    const qr = urls[0] ? await require('qrcode').toString(urls[0], { type: 'svg', margin: 1 }).catch(() => '') : '';
+    return send(res, 200, { urls, qr });
+  }
   if (url.pathname === '/api/publish' && req.method === 'POST') {
     const pack = buildPack();
     writeJson(PACK_FILE, pack);
@@ -248,6 +264,17 @@ async function handleApi(req, res, url) {
 }
 
 const INDEX = path.join(__dirname, 'public', 'index.html');
+function lanUrls() {
+  const out = [];
+  for (const list of Object.values(os.networkInterfaces())) {
+    for (const a of list || []) if (a.family === 'IPv4' && !a.internal) out.push(`http://${a.address}:${PORT}`);
+  }
+  return out;
+}
+const PUBLIC_FILES = {
+  '/icons.js': [path.join(__dirname, '..', 'app', 'js', 'icons.js'), 'text/javascript; charset=utf-8'],
+  '/brand.png': [path.join(__dirname, '..', 'app', 'brand.png'), 'image/png'],
+};
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   try {
@@ -256,6 +283,15 @@ const server = http.createServer(async (req, res) => {
       const f = path.join(__dirname, '..', 'app', 'covers', path.basename(decodeURIComponent(url.pathname)));
       if (!fs.existsSync(f)) return send(res, 404, 'Not found');
       return send(res, 200, fs.readFileSync(f), { 'Content-Type': f.endsWith('.png') ? 'image/png' : f.endsWith('.svg') ? 'image/svg+xml' : 'image/jpeg' });
+    }
+    if (PUBLIC_FILES[url.pathname]) {
+      const [f, type] = PUBLIC_FILES[url.pathname];
+      return send(res, 200, fs.readFileSync(f), { 'Content-Type': type, 'Cache-Control': 'max-age=3600' });
+    }
+    if (url.pathname === '/manifest.webmanifest') {
+      return send(res, 200, JSON.stringify({ name: 'Lesi Admin', short_name: 'Lesi Admin', start_url: '/', display: 'standalone',
+        background_color: '#f2f2f7', theme_color: '#2d6bff', icons: [{ src: '/brand.png', sizes: '512x512', type: 'image/png' }] }),
+      { 'Content-Type': 'application/manifest+json' });
     }
     if (url.pathname === '/' || url.pathname === '/index.html') {
       return send(res, 200, fs.readFileSync(INDEX), {
@@ -271,12 +307,16 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log('\n  Lesi — админ-панель промокодов\n');
+  console.log('\n  Lesi — админ-панель\n');
   console.log(`  На этом компьютере:  http://localhost:${PORT}`);
-  for (const list of Object.values(os.networkInterfaces())) {
-    for (const a of list || []) {
-      if (a.family === 'IPv4' && !a.internal) console.log(`  С телефона (Wi‑Fi):  http://${a.address}:${PORT}`);
-    }
+  const lan = lanUrls();
+  for (const u of lan) console.log(`  С телефона (Wi‑Fi):  ${u}`);
+  if (lan[0]) {
+    require('qrcode').toString(lan[0], { type: 'terminal', small: true }).then((q) => console.log('\n  Наведи камеру телефона:\n' + q)).catch(() => {});
+  }
+  if (process.env.ADMIN_OPEN !== '0' && !process.env.SSH_CONNECTION) {
+    const cmd = process.platform === 'win32' ? 'start ""' : process.platform === 'darwin' ? 'open' : 'xdg-open';
+    require('node:child_process').exec(`${cmd} http://localhost:${PORT}`, () => {});
   }
   if (firstRunPassword) {
     console.log(`\n  Пароль для входа (первый запуск): ${firstRunPassword}`);

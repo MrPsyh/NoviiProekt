@@ -5,3 +5,8 @@ dist/
 node_modules/
 remote-books/
 tools/.cache/
+
+# Ключ підпису Google Play
+android/keystore/
+android/keystore.properties
+*.jks

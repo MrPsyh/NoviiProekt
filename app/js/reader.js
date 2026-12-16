@@ -350,7 +350,9 @@ export function renderReader(view, meta, book, ch) {
   }
   function firstVisible() {
     const list = sentences();
-    const box = (paged ? $('#pager') : document.documentElement).getBoundingClientRect();
+    const el = paged ? $('#pager') : document.documentElement;
+    if (!el) return 0;
+    const box = el.getBoundingClientRect();
     const i = list.findIndex((s) => { const r = s.getBoundingClientRect(); return r.right > box.left + 2 && r.top >= (paged ? box.top : 60); });
     return i < 0 ? 0 : i;
   }

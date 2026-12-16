@@ -8,6 +8,8 @@ import { dueWords, masteredCount } from './srs.js';
 import { loadIndex } from './library.js';
 import { LOGO_MARK } from './stickers.js';
 import { TIERS, tierIndex, weekXP } from './leagues.js';
+import { wordOfDay, nextSaying, saveWordOfDay, confetti } from './fun.js';
+import { toast } from './ui.js';
 
 export function topStats(flag = true) {
   const { level } = levelInfo();
@@ -31,12 +33,14 @@ export async function renderHome(view) {
   const vocab = store.get('vocab');
   const wod = vocab.length ? vocab[(new Date().getDate() * 7) % vocab.length] : null;
   const days = week();
+  const fw = wordOfDay();
   const names = t('weekDays');
 
   view.innerHTML = `
     <header class="home-top">${topStats()}</header>
     <section class="hero">
-      <div class="hero-owl" data-sticker="${tx >= goal ? 'party' : 'wave'}"></div>
+      <div class="owl-wrap"><div class="owl-bubble" id="bubble" hidden></div>
+      <button class="hero-owl" id="owl" aria-label="Lesi" data-sticker="${tx >= goal ? 'party' : 'wave'}"></button></div>
       <h1>${t('ob1Title')}</h1>
       <p>${t('homeHello')}</p>
     </section>
@@ -70,13 +74,33 @@ export async function renderHome(view) {
     ${due ? `<a class="card due-card" href="#/study/cards"><div class="due-ic">${icon('layers')}</div><div><b>${t('dueNow', { n: due })}</b>
       <small class="muted">${t('modeCardsSub')}</small></div><span class="btn small-btn">${t('practiceNow')}</span></a>` : ''}
 
+    <section class="card fun-wod">
+      <div class="row-between tight"><small class="fw-label">${icon('sparkles')} ${t('funWord')}</small>
+        <button class="fw-save" id="fwsave">${icon('plus')} ${t('toCards')}</button></div>
+      <div class="wod-row"><button class="say" data-say="${esc(fw.de)}">${icon('volume-2')}</button><div><b class="wod-de">${esc(fw.de)}</b>
+      <div class="wod-tr">${esc(fw.tr)}</div></div></div>
+    </section>
+
     ${wod ? `<section class="card wod"><small class="muted">${t('wordOfDay')}</small>
       <div class="wod-row"><button class="say" data-say="${esc(wod.de)}">${icon('volume-2')}</button><div><b class="wod-de">${esc(wod.de)}</b>
       <div class="wod-tr">${esc(wod.tr)}</div></div></div>
       ${wod.context ? `<p class="wod-ctx">${esc(wod.context)}</p>` : ''}</section>` : ''}
     <p class="about small"><i class="logo">${LOGO_MARK}</i>Lesi</p>`;
+  let bubbleTimer;
   view.onclick = (e) => {
     const s = e.target.closest('[data-say]');
     if (s) speak(s.dataset.say);
+    if (e.target.closest('#owl')) {
+      const owl = view.querySelector('#owl'), b = view.querySelector('#bubble');
+      const say = nextSaying();
+      b.innerHTML = `<b>${esc(say.de)}</b><small>${esc(say.tr)}</small>`;
+      b.hidden = false; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+      owl.classList.remove('hop'); void owl.offsetWidth; owl.classList.add('hop');
+      speak(say.de);
+      clearTimeout(bubbleTimer); bubbleTimer = setTimeout(() => { b.hidden = true; }, 6000);
+    }
+    if (e.target.closest('#fwsave')) {
+      if (saveWordOfDay()) { toast(`<b>${t('savedToCards')}</b>`); confetti(40); } else toast(t('alreadyInCards'));
+    }
   };
 }

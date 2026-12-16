@@ -1,0 +1,4 @@
+[
+  { "id": "a1e5c0de01", "code": "LESISCHULE", "minutes": 1440, "validUntil": null, "note": "Школа: 1 день Premium", "createdAt": "2026-12-16T22:00:00.000Z", "disabled": false },
+  { "id": "a1e5c0de02", "code": "TESTERSS82", "minutes": 60, "validUntil": null, "note": "Тестерам: 1 час Premium", "createdAt": "2026-12-16T22:00:00.000Z", "disabled": false }
+]

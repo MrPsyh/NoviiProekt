@@ -68,7 +68,7 @@ const IPA_MAP = [
 ];
 export function ipaToCyr(ipa, lang = 'uk') {
   if (!ipa) return '';
-  let s = ipa.replace(/[/[\]]/g, '').split(/\s*,\s*/)[0].replace(/[̯̩.ː]/g, (m) => (m === 'ː' ? 'ː' : ''));
+  let s = ipa.replace(/[/[\]]/g, '').split(/\s*,\s*/)[0].replace(/\(ʔ\)|ʔ/g, '').replace(/[()]/g, '').replace(/[̯̩.ː]/g, (m) => (m === 'ː' ? 'ː' : ''));
   // наголос: ˈ перед складом → велика літера в голосній після нього
   const stressed = s.indexOf('ˈ');
   s = s.replace(/[ˈˌ]/g, '');

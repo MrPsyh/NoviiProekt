@@ -16,7 +16,8 @@ import { PLANS, ADS } from './config.js';
 import { TIERS, PROMOTE, DEMOTE, weekKey, weekEndsIn, weekXP, tierIndex, leaguesReady, pushMyScore, loadBoard, settleLastWeek } from './leagues.js';
 import { iconSvg } from './icons.js';
 import { renderAssistant } from './assistant.js';
-import { billingReady, initBilling, getPlans, buy, restore, linkAccount } from './billing.js';
+import { confetti } from './fun.js';
+import { billingReady, initBilling, getPlans, buy, restore, linkAccount, manageSubscriptions } from './billing.js';
 import { authConfigured, googleAvailable, appleAvailable, currentUser, signUpEmail, signInEmail, signInGoogle, signInApple, resetPassword, signOut, deleteAccount, authErrorKey } from './auth.js';
 import { watchForPremiumHour, initAds, showRewarded } from './ads.js';
 
@@ -380,6 +381,7 @@ async function renderPremium() {
       ${p.badge ? `<em>${p.badge}</em>` : ''}<b>${p.price}</b><span>${t(p.period === 'year' ? 'perYear' : 'perMonth')}</span></button>`).join('')}</div>
     <button class="btn big" id="buy">${t('subscribe')}</button>
     <button class="link restore" id="restore">${t('restorePurchases')}</button>
+    ${store.get('premiumSource') === 'store' ? `<button class="link restore" id="manage">${t('manageSub')}</button>` : ''}
     <p class="legal">${t('subLegal')}</p>
     ${prem ? '' : `<div class="card ad-card"><span class="pl-star">${icon('play')}</span><div><b>${t('adHourTitle', { n: ADS.adsPerPremiumHour })}</b>
       <small class="muted">${t('adHourSub', { left: ADS.adsPerPremiumHour - (store.get('adCredits') || 0) })}</small></div>
@@ -398,9 +400,10 @@ async function renderPremium() {
     const id = $('.plan.sel')?.dataset.plan;
     const plan = storePlans.find((p) => p.id === id) || storePlans[0];
     const r = await buy(plan);
-    if (r === 'ok') { toast(`<div class="toast-sticker">${sticker('party')}</div><b>Premium</b>`); renderPremium(); }
+    if (r === 'ok') { confetti(); toast(`<div class="toast-sticker">${sticker('party')}</div><b>Premium</b>`); renderPremium(); }
     else if (r === 'error') toast(t('buyError'));
   };
+  $('#manage') && ($('#manage').onclick = () => manageSubscriptions());
   $('#restore').onclick = async () => {
     if (!billingReady()) { toast(t('payLaterShort')); return; }
     toast((await restore().catch(() => false)) ? t('restored') : t('nothingToRestore'));
@@ -418,7 +421,7 @@ async function renderPremium() {
     if (r.ok) {
       msg.className = 'promo-msg ok';
       msg.textContent = r.until === store.FOREVER ? t('promoOkForever') : t('promoOk', { date: fmtDate(r.until) });
-      toast(`<div class="toast-sticker">${sticker('party')}</div><b>Premium</b>`);
+      confetti(); toast(`<div class="toast-sticker">${sticker('party')}</div><b>Premium</b>`);
       setTimeout(renderPremium, 2200);
     } else {
       msg.className = 'promo-msg err';
@@ -458,7 +461,7 @@ function renderSettings() {
       <button class="btn danger" id="reset">${t('resetAll')}</button>
       ${currentUser() ? `<button class="btn danger" id="delAcc">${t('deleteAccount')}</button>` : ''}
     </div>
-    <p class="about"><i class="logo">${LOGO_MARK}</i> Lesi 0.2<br>${t('aboutBooks')}</p>`;
+    <p class="about"><i class="logo">${LOGO_MARK}</i> Lesi 0.8<br>${t('aboutBooks')}<br><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></p>`;
   $('#signOut') && ($('#signOut').onclick = () => { signOut(); renderSettings(); });
   $('#delAcc') && ($('#delAcc').onclick = async () => { if (confirm(t('deleteConfirm'))) { await deleteAccount(); renderSettings(); } });
   $('#tl').onchange = (e) => store.set('targetLang', e.target.value);

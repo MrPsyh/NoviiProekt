@@ -43,7 +43,8 @@ export const ASSISTANT_URL = '';
 
 // Підписки (RevenueCat → Google Play / App Store). Інструкція: docs/LAUNCH.md.
 export const BILLING = {
-  revenueCatAndroidKey: '', // RevenueCat → Project → API keys → Google Play (goog_…)
-  revenueCatIosKey: '',     // RevenueCat → API keys → App Store (appl_…)
-  entitlement: 'premium',   // назва entitlement у RevenueCat
+  // Google Play Console → Монетизація → Підписки: одна підписка з двома базовими планами
+  android: { product: 'lesi_premium', plans: { month: 'monthly', year: 'yearly' } },
+  // App Store Connect → Subscriptions (одна група, два продукти)
+  ios: { month: 'lesi_premium_monthly', year: 'lesi_premium_yearly' },
 };

@@ -1,6 +1,6 @@
 {
   "name": "lesi",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "description": "Немецкие книги с мгновенным переводом слов и фраз + локальная админ-панель промокодов",
   "scripts": {
@@ -31,7 +31,8 @@
     "@capacitor/splash-screen": "^7.0.5",
     "@capacitor/status-bar": "^7.0.6",
     "@capgo/capacitor-social-login": "^7.20.0",
-    "@revenuecat/purchases-capacitor": "^11.3.3"
+    "@capgo/native-purchases": "^7.19.3",
+    "qrcode": "^1.5.4"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.6.10",

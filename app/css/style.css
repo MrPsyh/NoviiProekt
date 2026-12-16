@@ -798,3 +798,23 @@ body.has-player:not(.paged-mode) #view { padding-bottom: 90px; }
 .send { width: 42px; height: 42px; border-radius: 50%; border: 0; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 18px; flex: none; }
 .ask-lesi { flex-basis: 100%; }
 .restore { display: block; margin: 10px auto 0; font-size: 14px; } .legal { text-align: center; color: var(--muted); font-size: 11.5px; margin: 6px 12px 0; }
+
+/* v0.8 приколи */
+.owl-wrap { position: relative; }
+button.hero-owl { display: block; border: 0; background: none; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.hero-owl.hop { animation: owlhop .6s cubic-bezier(.3,1.6,.5,1); }
+@keyframes owlhop { 0% { transform: translateY(0) rotate(0) } 35% { transform: translateY(-22px) rotate(-6deg) } 70% { transform: translateY(0) rotate(4deg) } 100% { transform: none } }
+.owl-bubble { position: absolute; z-index: 3; left: 50%; top: -6px; transform: translate(-50%, -100%); width: min(300px, 86vw);
+  background: var(--card, #fff); color: var(--text); border-radius: 18px; padding: 10px 14px; box-shadow: 0 10px 30px -10px rgba(0,0,0,.35); text-align: center; }
+.owl-bubble::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 14px; height: 14px; background: inherit; transform: translateX(-50%) rotate(45deg); }
+.owl-bubble b { display: block; font-family: var(--serif); font-size: 17px; }
+.owl-bubble small { display: block; color: var(--muted); margin-top: 2px; }
+.owl-bubble.pop { animation: bubpop .35s cubic-bezier(.3,1.5,.5,1); }
+@keyframes bubpop { from { opacity: 0; transform: translate(-50%, -80%) scale(.85) } to { opacity: 1; transform: translate(-50%, -100%) scale(1) } }
+.hero { padding-top: 70px; }
+.fun-wod { background: linear-gradient(135deg, color-mix(in srgb, #af52de 14%, var(--card)), color-mix(in srgb, #0a66ff 10%, var(--card))); }
+.fw-label { color: #8e44c9; font-weight: 700; display: inline-flex; gap: 5px; align-items: center; }
+.fw-save { border: 0; background: var(--accent); color: #fff; border-radius: 99px; padding: 6px 12px; font: 600 13px/1 inherit; display: inline-flex; gap: 4px; align-items: center; }
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 9999; overflow: hidden; }
+.confetti i { position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px; animation: fall linear forwards; }
+@keyframes fall { to { transform: translate(var(--dx), 105vh) rotate(var(--r)); opacity: .9 } }
