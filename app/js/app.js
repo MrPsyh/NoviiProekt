@@ -1,4 +1,5 @@
 import * as store from './store.js';
+import { icon } from './icons.js';
 import { t, setUiLang, defaultUiLang, TARGET_LANGS, UI_LANGS } from './i18n.js';
 import { translate } from './translate.js';
 import { redeem, checkRevoked } from './promo.js';
@@ -12,6 +13,11 @@ import { renderLearn, renderStudy, renderAchievements } from './learn.js';
 import { renderHome, topStats } from './home.js';
 import { levelInfo } from './xp.js';
 import { PLANS, ADS } from './config.js';
+import { TIERS, PROMOTE, DEMOTE, weekKey, weekEndsIn, weekXP, tierIndex, leaguesReady, pushMyScore, loadBoard, settleLastWeek } from './leagues.js';
+import { iconSvg } from './icons.js';
+import { renderAssistant } from './assistant.js';
+import { billingReady, initBilling, getPlans, buy, restore, linkAccount } from './billing.js';
+import { authConfigured, googleAvailable, appleAvailable, currentUser, signUpEmail, signInEmail, signInGoogle, signInApple, resetPassword, signOut, deleteAccount, authErrorKey } from './auth.js';
 import { watchForPremiumHour, initAds, showRewarded } from './ads.js';
 
 const view = $('#view');
@@ -41,7 +47,7 @@ function renderOnboarding(step = 0) {
       <div class="demo"><p class="demo-text" lang="de">${renderText(demo)}</p><div class="demo-out" id="demoOut">👆 ${t('tapHint')}</div></div>`,
     () => `<div class="ob-sticker" data-sticker="think"></div><h1>${t('ob4Title')}</h1><p>${t('ob4Text')}</p>
       <div class="demo"><p class="demo-text" lang="de"><mark>Berlin ist sehr schön</mark>, sagt der Mann.</p>
-      <div class="demo-pill">🌐 ${t('translate')}</div></div>`,
+      <div class="demo-pill">${icon('languages')} ${t('translate')}</div></div>`,
     () => `<div class="ob-sticker" data-sticker="party"></div><h1>${t('ob5Title')}</h1><p>${t('ob5Text')}</p>
       <div class="demo mini-card"><b>der Hund</b><span>→</span><b class="tr">${esc(store.get('targetLang') === 'en' ? 'dog' : store.get('targetLang') === 'ru' ? 'собака' : 'собака')}</b></div>`,
   ];
@@ -58,7 +64,7 @@ function renderOnboarding(step = 0) {
   $('#obNext').onclick = () => {
     if (step < total - 1) return renderOnboarding(step + 1);
     store.set('onboarded', true);
-    location.hash = '#/home';
+    location.hash = currentUser() || store.get('authSkipped') ? '#/home' : '#/auth/signup';
     route();
   };
   $$('.lang', view).forEach((b) => (b.onclick = () => {
@@ -85,7 +91,7 @@ const coverSrc = (b) => b.cover || `covers/${b.id}.svg`;
 const hue = (id) => [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
 const coverImg = (b) => `<div class="cover ${locked(b) ? 'is-locked' : ''}" style="--h:${hue(b.id)}" data-title="${esc(b.title)}" data-author="${esc(b.author)}">
   <img src="${coverSrc(b)}" alt="" loading="lazy" decoding="async" onerror="this.parentElement.classList.add('nocover');this.remove()">
-  ${locked(b) ? '<i class="lock">🔒</i>' : ''}${b.remote && !b.local ? '' : ''}${progressBar(b)}${rating(b.id) ? `<i class="my-rate">★${rating(b.id)}</i>` : ''}</div>`;
+  ${locked(b) ? `<i class="lock">${icon('lock')}</i>` : ''}${b.remote && !b.local ? '' : ''}${progressBar(b)}${rating(b.id) ? `<i class="my-rate">${icon('star')}${rating(b.id)}</i>` : ''}</div>`;
 function progressBar(b) {
   const p = store.get('progress')[b.id];
   if (!p?.pct) return '';
@@ -135,13 +141,13 @@ async function renderLibrary() {
   view.innerHTML = `
     <header class="top lib-top"><div><small class="muted">${t('hello')}</small><h1>${t('tabLibrary')}</h1></div>
       ${topStats(false)}</header>
-    <div class="search-row"><input class="search" id="q" type="search" placeholder="🔎 ${t('searchN', { n: books.length.toLocaleString() })}" value="${esc(query)}">
+    <div class="search-row"><input class="search" id="q" type="search" placeholder="${t('searchN', { n: books.length.toLocaleString() })}" value="${esc(query)}">
       <a class="icon-btn add-book" href="#/import" title="${t('addBook')}">＋</a></div>
     <div class="chips">${['all', ...LEVELS].map((l) => `<button class="chip ${l === level ? 'on' : ''}" data-l="${l}">${l === 'all' ? t('levelAll') : l}</button>`).join('')}</div>
     ${recent && !ql && level === 'all' ? `<button class="continue" data-book="${recent.b.id}">
       <img src="${coverSrc(recent.b)}" alt=""><div><small>${t('continue')}</small><strong>${esc(recent.b.title)}</strong>
       <span class="muted">${esc(recent.b.author)}</span><div class="bar"><div style="width:${Math.round(recent.p.pct * 100)}%"></div></div></div>
-      <span class="play">▶</span></button>` : ''}
+      <span class="play">${icon('play')}</span></button>` : ''}
     <div id="shelves"></div>`;
   const shelves = $('#shelves');
   if (ql || level !== 'all') {
@@ -157,7 +163,7 @@ async function renderLibrary() {
       <a href="${href}">${t('seeAll')} ${list.length.toLocaleString()} ›</a></div>
       <div class="shelf-row">${list.slice(0, 20).map(bookTile).join('')}</div></section>` : '';
     const top = [...books].sort((a, b) => popularity(b) - popularity(a));
-    shelves.innerHTML = shelf('mine', '📥', t('myBooks'), mine, '#/c/mine') + shelf('top', '🔥', t('popular'), top, '#/c/top') +
+    shelves.innerHTML = shelf('mine', icon('download'), t('myBooks'), mine, '#/c/mine') + shelf('top', icon('flame'), t('popular'), top, '#/c/top') +
       COLLECTION_ORDER.map((c) => {
         const list = books.filter((b) => b.collections.includes(c)).sort((a, b) => popularity(b) - popularity(a));
         return shelf(c, COLLECTION_ICON[c], t('collections.' + c), list, `#/c/${c}`);
@@ -177,8 +183,8 @@ async function renderCollection(id) {
   const all = await loadIndex();
   const list = (id === 'top' ? all : id === 'mine' ? all.filter((b) => b.imported || (store.get('progress')[b.id] && b.remote)) : all.filter((b) => b.collections.includes(id)))
     .sort((a, b) => popularity(b) - popularity(a));
-  const title = id === 'top' ? `🔥 ${t('popular')}` : id === 'mine' ? `📥 ${t('myBooks')}` : `${COLLECTION_ICON[id] || ''} ${t('collections.' + id)}`;
-  view.innerHTML = `<header class="top"><a class="icon-btn" href="#/library">←</a><h1 class="h-coll">${title}</h1><span class="muted">${list.length}</span></header>
+  const title = id === 'top' ? `${icon('flame')} ${t('popular')}` : id === 'mine' ? `${icon('download')} ${t('myBooks')}` : `${COLLECTION_ICON[id] || ''} ${t('collections.' + id)}`;
+  view.innerHTML = `<header class="top"><a class="icon-btn" href="#/library">${icon('chevron-left')}</a><h1 class="h-coll">${title}</h1><span class="muted">${list.length}</span></header>
     <div id="cg">${grid(list)}</div>`;
   wireMore($('#cg'), list);
 }
@@ -194,15 +200,15 @@ async function bookSheet(id) {
       <div class="bd-meta"><span class="lvl lvl-${b.level}">${b.level}</span>
         <h2>${esc(b.title)}</h2>${b.subtitle ? `<div class="bd-sub">${esc(b.subtitle)}</div>` : ''}
         <div class="muted">${esc(b.author)}${b.authorYears ? ` (${esc(b.authorYears)})` : ''}</div>
-        <div class="bd-facts">${b.words ? `<span>📖 ${b.words.toLocaleString()} ${t('words')}</span><span>⏱ ${readingMinutes(b.words)} ${t('minutes')}</span>` : ''}
-        ${b.chapters > 1 ? `<span>☰ ${b.chapters} ${t('chapters')}</span>` : ''}${b.downloads ? `<span>⬇ ${b.downloads.toLocaleString()}</span>` : ''}</div></div>
+        <div class="bd-facts">${b.words ? `<span>${icon('book-open')} ${b.words.toLocaleString()} ${t('words')}</span><span>${icon('timer')} ${readingMinutes(b.words)} ${t('minutes')}</span>` : ''}
+        ${b.chapters > 1 ? `<span>${icon('list-ordered')} ${b.chapters} ${t('chapters')}</span>` : ''}${b.downloads ? `<span>${icon('download')} ${b.downloads.toLocaleString()}</span>` : ''}</div></div>
     </div>
-    <div class="stars" id="stars">${[1, 2, 3, 4, 5].map((n) => `<button data-star="${n}" class="${n <= my ? 'on' : ''}" aria-label="${n}">★</button>`).join('')}<small>${my ? t('yourRating') : t('rateBook')}</small></div>
+    <div class="stars" id="stars">${[1, 2, 3, 4, 5].map((n) => `<button data-star="${n}" class="${n <= my ? 'on' : ''}" aria-label="${n}">${icon('star')}</button>`).join('')}<small>${my ? t('yourRating') : t('rateBook')}</small></div>
     ${desc(b) ? `<p class="bd-desc">${esc(desc(b))}</p>` : b.subjects?.length ? `<p class="bd-desc muted">${b.subjects.map(esc).join(' · ')}</p>` : ''}
     <p class="bd-source">${b.license ? `© ${esc(b.author)} · ${t('licensedBy')}: ${esc(b.license.licensor)}${b.license.contract ? ` (${esc(b.license.contract)})` : ''}` : `© ${t('publicDomain')}`}${b.year ? ` · ${esc(b.year)}` : ''}${b.translator ? ` · ${t('translationBy')}: ${esc(b.translator)}` : ''}${b.source?.name ? ` · ${t('source')}: ${esc(b.source.name)}` : ''}
       ${b.coverCredit ? `<br>${t('coverArt')}: ${esc(b.coverCredit.artist || '—')}${b.coverCredit.date ? ` (${esc(b.coverCredit.date)})` : ''} · ${esc(b.coverCredit.license || '')}` : ''}</p>
     <div class="sheet-actions">${locked(b)
-      ? `<button class="btn" id="gp">★ ${t('goPremium')}</button><button class="btn ghost" id="ad1">▶ ${t('unlockByAd')}</button>`
+      ? `<button class="btn" id="gp">${icon('crown')} ${t('goPremium')}</button><button class="btn ghost" id="ad1">${icon('play')} ${t('unlockByAd')}</button>`
       : `<a class="btn" href="#/read/${b.id}/${p?.ch || 0}">${p ? t('continueBtn') : t('readBtn')}</a>`}</div>`);
   $('#gp') && ($('#gp').onclick = () => { closeSheet(); location.hash = '#/premium'; });
   $('#ad1') && ($('#ad1').onclick = async () => {
@@ -220,11 +226,11 @@ async function bookSheet(id) {
 // ---------- додати книжку (пошук у Project Gutenberg) ----------
 async function renderImport() {
   const q0 = decodeURIComponent((location.hash.split('?q=')[1] || '').replace(/\+/g, ' '));
-  view.innerHTML = `<header class="top"><a class="icon-btn" href="#/library">←</a><h1 class="h-coll">${t('addBook')}</h1><span></span></header>
+  view.innerHTML = `<header class="top"><a class="icon-btn" href="#/library">${icon('chevron-left')}</a><h1 class="h-coll">${t('addBook')}</h1><span></span></header>
     <p class="muted">${t('importHelp')}</p>
     <form id="isf" class="search-row"><input class="search" id="iq" type="search" placeholder="${t('importPlaceholder')}" value="${esc(q0)}">
-      <select id="ilang" class="lang-sel"><option value="de">DE</option><option value="">🌍</option></select>
-      <button class="btn">🔎</button></form>
+      <select id="ilang" class="lang-sel"><option value="de">DE</option><option value="">All</option></select>
+      <button class="btn">${icon('search')}</button></form>
     <div id="ires"></div>`;
   const run = async () => {
     const q = $('#iq').value.trim();
@@ -236,7 +242,7 @@ async function renderImport() {
       box.innerHTML = res.length ? `<ul class="ilist">${res.map((r) => `<li>
           <img src="${r.cover ? esc(r.cover) : `covers/pg/${r.g}.jpg`}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
           <div><b>${esc(r.t)}</b><small>${esc(r.a)} ${r.ay ? `(${esc(r.ay)})` : ''}${r.tr ? ` · ${t('translationBy')}: ${esc(r.tr)}` : ''}</small>
-          <small class="muted">${esc(r.lang)} · ⬇ ${r.d.toLocaleString()}</small></div>
+          <small class="muted">${esc(r.lang)} · ${r.d.toLocaleString()} ⤓</small></div>
           ${r.free ? `<button class="btn small-btn" data-imp="${r.g}">${t('importBtn')}</button>` : `<span class="tag-prot">${t('protected')}</span>`}</li>`).join('')}</ul>`
         : `<div class="empty"><p>${t('nothingFound')}</p></div>`;
       box.onclick = async (e) => {
@@ -257,24 +263,129 @@ async function renderImport() {
   if (q0) run();
 }
 
+
+// ---------- вхід / реєстрація ----------
+const G_ICON = '<svg width="20" height="20" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+const A_ICON = '<svg width="18" height="20" viewBox="0 0 17 20" fill="currentColor"><path d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9C3.6 4.8 2 5.8 1.1 7.4c-1.9 3.2-.5 8 1.3 10.6.9 1.3 1.9 2.7 3.3 2.6 1.3-.1 1.8-.8 3.4-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.2-2.6 1-1.5 1.4-2.9 1.4-3-.1 0-2.8-1.1-3-4.4zM11.5 3c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"/></svg>';
+
+function renderAuth(mode = 'signin') {
+  tabbar.hidden = true;
+  const ready = authConfigured();
+  const signup = mode === 'signup';
+  view.innerHTML = `<section class="auth">
+    <div class="top"><a class="icon-btn" href="#/${store.get('onboarded') ? 'profile' : 'home'}" id="authBack">‹</a><span></span></div>
+    <img class="brand-img" src="brand.png" alt="Lesi">
+    <h1>${signup ? t('createAccount') : t('signInTitle')}</h1>
+    <p>${t('authWhy')}</p>
+    ${googleAvailable() || !ready ? `<button class="auth-btn google" id="gBtn" ${ready ? '' : 'disabled'}>${G_ICON}${t('withGoogle')}</button>` : ''}
+    ${appleAvailable() ? `<button class="auth-btn apple" id="aBtn">${A_ICON}${t('withApple')}</button>` : ''}
+    <div class="auth-sep">${t('orEmail')}</div>
+    <form id="authForm" class="auth-form">
+      ${signup ? `<input id="aName" autocomplete="name" placeholder="${t('yourName')}">` : ''}
+      <input id="aEmail" type="email" autocomplete="email" inputmode="email" placeholder="Email" required>
+      <input id="aPass" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" placeholder="${t('password')}" minlength="6" required>
+    </form>
+    <button class="btn big" id="aSubmit" ${ready ? '' : 'disabled'}>${signup ? t('createAccount') : t('signIn')}</button>
+    <div class="auth-msg ${ready ? '' : 'err'}" id="aMsg">${ready ? '' : t('authNotReady')}</div>
+    <p class="center small"><a href="#/auth/${signup ? 'signin' : 'signup'}">${signup ? t('haveAccount') : t('noAccount')}</a>
+      ${signup ? '' : ` · <a href="#" id="aForgot">${t('forgot')}</a>`}</p>
+    <a href="#/home" class="skip" id="aSkip">${t('continueGuest')}</a>
+  </section>`;
+  const msg = (text, ok) => { const m = $('#aMsg'); m.className = `auth-msg ${ok ? 'ok' : 'err'}`; m.textContent = text; };
+  const done = (acc) => { linkAccount(acc.uid); store.set('authSkipped', true); toast(`<b>${esc(t('welcomeUser', { name: acc.name || acc.email }))}</b>`); location.hash = '#/home'; };
+  const run = async (fn) => { try { done(await fn()); } catch (e) { msg(t(authErrorKey(e))); } };
+  $('#aSkip').onclick = () => store.set('authSkipped', true);
+  $('#gBtn') && ready && ($('#gBtn').onclick = () => run(signInGoogle));
+  $('#aBtn') && ($('#aBtn').onclick = () => run(signInApple));
+  $('#aSubmit').onclick = () => {
+    const email = $('#aEmail').value.trim(), pass = $('#aPass').value;
+    if (!email || pass.length < 6) return msg(t(pass.length < 6 ? 'errWeakPassword' : 'errEmail'));
+    run(() => (signup ? signUpEmail(email, pass, $('#aName').value.trim()) : signInEmail(email, pass)));
+  };
+  $('#aForgot') && ($('#aForgot').onclick = async (e) => {
+    e.preventDefault();
+    const email = $('#aEmail').value.trim();
+    if (!email) return msg(t('errEmail'));
+    try { await resetPassword(email); msg(t('resetSent'), true); } catch (er) { msg(t(authErrorKey(er))); }
+  });
+}
+
+function accountCard() {
+  const u = currentUser();
+  if (!u) return `<a class="card account-card" href="#/auth"><div class="avatar">👤</div><div><b>${t('signInTitle')}</b><small>${t('authWhyShort')}</small></div><span class="chev">›</span></a>`;
+  const initial = (u.name || u.email || '?').trim().charAt(0).toUpperCase();
+  return `<div class="card account-card"><div class="avatar">${u.photo ? `<img src="${esc(u.photo)}" alt="">` : esc(initial)}</div>
+    <div><b>${esc(u.name || u.email)}</b><small>${esc(u.email)} · ${esc({ google: 'Google', apple: 'Apple', password: 'Email' }[u.provider] || '')}</small></div>
+    <button class="btn ghost small-btn" id="signOut">${t('signOut')}</button></div>`;
+}
+
+
+// ---------- ліги ----------
+function tierGem(i, size = 64) {
+  const [c1, c2] = TIERS[i].c;
+  return `<svg viewBox="0 0 100 110" width="${size}" height="${size * 1.1}" class="gem"><defs><linearGradient id="gm${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>
+    <path d="M50 4l42 24v52L50 104 8 80V28z" fill="url(#gm${i})" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M50 4l42 24L50 52 8 28z" fill="#fff" opacity=".22"/><path d="M50 52v52l42-24V28z" fill="#000" opacity=".08"/>
+    ${iconSvg('trophy', `x="30" y="36" width="40" height="40" color="#fff" stroke-width="2.2"`)}</svg>`;
+}
+async function renderLeague() {
+  const tier = tierIndex();
+  const ms = weekEndsIn();
+  const days = Math.floor(ms / 864e5), hours = Math.floor((ms % 864e5) / 36e5);
+  const u = currentUser();
+  view.innerHTML = `<header class="top"><a class="icon-btn" href="#/home">‹</a><h1 class="h-coll">${t('leagues')}</h1><span></span></header>
+    <div class="tier-row">${TIERS.map((_, i) => `<div class="tier ${i === tier ? 'on' : i > tier ? 'locked' : ''}">${tierGem(i, i === tier ? 60 : 34)}</div>`).join('')}</div>
+    <h2 class="league-title">${t('tier_' + TIERS[tier].id)} ${t('league')}</h2>
+    <p class="league-sub">${t('leagueRule', { p: PROMOTE })} · ${icon('timer')} ${t('leagueEnds', { d: days, h: hours })}</p>
+    <div class="card my-week">${icon('zap')} <b>${weekXP()} XP</b> <span class="muted">${t('thisWeek')}</span></div>
+    <div id="board"></div>`;
+  const box = $('#board');
+  if (!leaguesReady() || !u) {
+    box.innerHTML = `<div class="card league-empty"><div class="empty-sticker" data-sticker="${u ? 'sleep' : 'wave'}"></div>
+      <p>${t(u ? 'leagueSoon' : 'leagueNeedLogin')}</p>
+      ${u ? '' : `<a class="btn" href="#/auth/signin">${t('signIn')}</a>`}</div>`;
+    return;
+  }
+  box.innerHTML = `<div class="skeleton"></div><div class="skeleton"></div>`;
+  try {
+    await pushMyScore();
+    const board = await loadBoard();
+    const n = board.length;
+    box.innerHTML = `<ol class="board">${board.map((p, i) => `
+      ${i === PROMOTE && n > PROMOTE ? `<li class="zone up">${icon('chevron-right')} ${t('promoZone')}</li>` : ''}
+      ${n > PROMOTE + DEMOTE && i === n - DEMOTE ? `<li class="zone down">${t('demoZone')}</li>` : ''}
+      <li class="pl ${p.uid === u.uid ? 'me' : ''} ${i < PROMOTE ? 'promo' : n > PROMOTE + DEMOTE && i >= n - DEMOTE ? 'demo' : ''}">
+        <span class="rank">${i < 3 ? `<i class="medal m${i}">${i + 1}</i>` : i + 1}</span>
+        <span class="avatar sm">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : esc(p.name.charAt(0).toUpperCase())}</span>
+        <b>${esc(p.name)}</b><span class="xp">${p.xp} XP</span></li>`).join('')}</ol>
+      <p class="muted small center">${t('leaguePlayers', { n })}</p>`;
+  } catch {
+    box.innerHTML = `<div class="card league-empty"><p>${t('leagueError')}</p></div>`;
+  }
+}
+
 // ---------- Premium ----------
-function renderPremium() {
+async function renderPremium() {
   const prem = store.isPremium();
-  view.innerHTML = `<header class="top"><a class="icon-btn" href="#/profile">←</a><h1 class="h-coll">${t('tabPremium')}</h1><span></span></header>
+  const storePlans = billingReady() ? await getPlans().catch(() => null) : null;
+  const plans = storePlans?.length ? storePlans.map((p) => ({ ...p, badge: p.period === 'year' ? PLANS.find((x) => x.period === 'year')?.badge : '' })) : PLANS;
+  view.innerHTML = `<header class="top"><a class="icon-btn" href="#/profile">${icon('chevron-left')}</a><h1 class="h-coll">${t('tabPremium')}</h1><span></span></header>
     <div class="premium-hero watermark-light">
       <div class="ph-sticker" data-sticker="star"></div>
       <div class="pc-title">${t('premiumTitle')}</div>
       <div class="pc-status ${prem ? 'pro' : ''}">${esc(premiumStatus())}</div>
-      <ul>${t('perks').map((p) => `<li>✓ ${esc(p)}</li>`).join('')}</ul>
+      <ul>${t('perks').map((p) => `<li>${icon('circle-check')} ${esc(p)}</li>`).join('')}</ul>
     </div>
-    <div class="plans">${PLANS.map((p, i) => `<button class="plan ${i === 1 ? 'best' : ''}" data-plan="${p.id}">
+    <div class="plans">${plans.map((p, i) => `<button class="plan ${p.period === 'year' ? 'best' : ''}" data-plan="${esc(p.id)}">
       ${p.badge ? `<em>${p.badge}</em>` : ''}<b>${p.price}</b><span>${t(p.period === 'year' ? 'perYear' : 'perMonth')}</span></button>`).join('')}</div>
     <button class="btn big" id="buy">${t('subscribe')}</button>
-    ${prem ? '' : `<div class="card ad-card"><span class="pl-star">▶</span><div><b>${t('adHourTitle', { n: ADS.adsPerPremiumHour })}</b>
+    <button class="link restore" id="restore">${t('restorePurchases')}</button>
+    <p class="legal">${t('subLegal')}</p>
+    ${prem ? '' : `<div class="card ad-card"><span class="pl-star">${icon('play')}</span><div><b>${t('adHourTitle', { n: ADS.adsPerPremiumHour })}</b>
       <small class="muted">${t('adHourSub', { left: ADS.adsPerPremiumHour - (store.get('adCredits') || 0) })}</small></div>
       <button class="btn" id="watch">${t('watchAd')}</button></div>`}
     <div class="card">
-      <h3>🎁 ${t('promoTitle')}</h3>
+      <h3>${icon('gift')} ${t('promoTitle')}</h3>
       <form id="promo" class="promo-row"><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX">
         <button class="btn" type="submit">${t('promoApply')}</button></form>
       <div id="promoMsg" class="promo-msg"></div>
@@ -282,11 +393,22 @@ function renderPremium() {
   hydrateStickers(view);
   $$('.plan').forEach((b) => (b.onclick = () => { $$('.plan').forEach((x) => x.classList.toggle('sel', x === b)); }));
   $('.plan.best')?.classList.add('sel');
-  // TODO: Google Play Billing / App Store In-App Purchase (наприклад, через RevenueCat).
-  $('#buy').onclick = () => openSheet(`<div class="sheet-sticker" data-sticker="heart"></div><p class="center">${t('payLater')}</p>`) && hydrateStickers();
+  $('#buy').onclick = async () => {
+    if (!storePlans?.length) { openSheet(`<div class="sheet-sticker" data-sticker="heart"></div><p class="center">${t('payLater')}</p>`); return; }
+    const id = $('.plan.sel')?.dataset.plan;
+    const plan = storePlans.find((p) => p.id === id) || storePlans[0];
+    const r = await buy(plan);
+    if (r === 'ok') { toast(`<div class="toast-sticker">${sticker('party')}</div><b>Premium</b>`); renderPremium(); }
+    else if (r === 'error') toast(t('buyError'));
+  };
+  $('#restore').onclick = async () => {
+    if (!billingReady()) { toast(t('payLaterShort')); return; }
+    toast((await restore().catch(() => false)) ? t('restored') : t('nothingToRestore'));
+    renderPremium();
+  };
   $('#watch') && ($('#watch').onclick = async () => {
     const r = await watchForPremiumHour();
-    if (r.granted) { toast(`<div class="toast-sticker">${sticker('party')}</div><b>★ Premium · 1 h</b>`); renderPremium(); }
+    if (r.granted) { toast(`<div class="toast-sticker">${sticker('party')}</div><b>Premium · 1 h</b>`); renderPremium(); }
     else if (r.ok) renderPremium();
   });
   $('#promo').onsubmit = async (e) => {
@@ -296,7 +418,7 @@ function renderPremium() {
     if (r.ok) {
       msg.className = 'promo-msg ok';
       msg.textContent = r.until === store.FOREVER ? t('promoOkForever') : t('promoOk', { date: fmtDate(r.until) });
-      toast(`<div class="toast-sticker">${sticker('party')}</div><b>★ Premium</b>`);
+      toast(`<div class="toast-sticker">${sticker('party')}</div><b>Premium</b>`);
       setTimeout(renderPremium, 2200);
     } else {
       msg.className = 'promo-msg err';
@@ -315,8 +437,9 @@ function renderSettings() {
       <div><b>${t('level')} ${li.level}</b><div class="xpbar light"><div style="width:${(li.inLevel / li.need) * 100}%"></div></div>
         <small>${li.inLevel} / ${li.need} XP</small></div>
     </section>
-    <a class="card premium-link" href="#/premium"><span class="pl-star">★</span><div><b>${t('premiumTitle')}</b><small>${esc(premiumStatus())}</small></div><span class="chev">›</span></a>
-    <a class="card premium-link" href="#/achievements"><span class="pl-star ach">🏆</span><div><b>${t('qAchievements')}</b><small>${store.get('achievements').length} ${t('badges').toLowerCase()}</small></div><span class="chev">›</span></a>
+    ${accountCard()}
+    <a class="card premium-link" href="#/premium"><span class="pl-star">${icon('crown')}</span><div><b>${t('premiumTitle')}</b><small>${esc(premiumStatus())}</small></div><span class="chev">›</span></a>
+    <a class="card premium-link" href="#/achievements"><span class="pl-star ach">${icon('trophy')}</span><div><b>${t('qAchievements')}</b><small>${store.get('achievements').length} ${t('badges').toLowerCase()}</small></div><span class="chev">›</span></a>
     <h3 class="section-title">${t('settings')}</h3>
     <div class="card form">
       <label>${t('targetLang')}<select id="tl">${TARGET_LANGS.map((l) => opt(l.code, store.get('targetLang'), `${l.flag} ${l.name}`)).join('')}</select></label>
@@ -333,8 +456,11 @@ function renderSettings() {
     <div class="card form">
       <button class="btn ghost" id="tut">${t('showTutorial')}</button>
       <button class="btn danger" id="reset">${t('resetAll')}</button>
+      ${currentUser() ? `<button class="btn danger" id="delAcc">${t('deleteAccount')}</button>` : ''}
     </div>
     <p class="about"><i class="logo">${LOGO_MARK}</i> Lesi 0.2<br>${t('aboutBooks')}</p>`;
+  $('#signOut') && ($('#signOut').onclick = () => { signOut(); renderSettings(); });
+  $('#delAcc') && ($('#delAcc').onclick = async () => { if (confirm(t('deleteConfirm'))) { await deleteAccount(); renderSettings(); } });
   $('#tl').onchange = (e) => store.set('targetLang', e.target.value);
   $('#ul').onchange = (e) => { store.set('uiLang', e.target.value); setUiLang(e.target.value); renderSettings(); renderTabbar(); selbarLabels(); };
   $('#fs').oninput = (e) => { store.set('fontSize', +e.target.value); $('#fsv').textContent = e.target.value + 'px'; applyTheme(); };
@@ -363,7 +489,7 @@ const ICONS = {
 };
 function renderTabbar() {
   const cur = location.hash.split('/')[1] || 'home';
-  const active = { c: 'library', read: 'library', study: 'learn', achievements: 'learn', premium: 'profile', settings: 'profile' }[cur] || cur;
+  const active = { c: 'library', read: 'library', study: 'learn', achievements: 'learn', league: 'home', assistant: 'home', premium: 'profile', settings: 'profile' }[cur] || cur;
   const tabs = [['home', t('tabHome')], ['library', t('tabLibrary')], ['learn', t('tabLearn')], ['profile', t('tabProfile')]];
   tabbar.innerHTML = tabs.map(([id, label]) => `<a href="#/${id}" class="${active === id ? 'on' : ''}"><span class="ti">${ICONS[id]}</span>${esc(label)}</a>`).join('');
 }
@@ -390,8 +516,11 @@ async function route() {
       if (!location.hash.startsWith(`#/read/${a}`)) return;
       return renderReader(view, meta, book, Number(b) || 0);
     }
-    catch { view.innerHTML = `<div class="empty"><div class="empty-sticker" data-sticker="think"></div><p>${t('loadError')}</p><a class="btn" href="#/library">← ${t('tabLibrary')}</a></div>`; return; }
+    catch (e) { console.error(e); view.innerHTML = `<div class="empty"><div class="empty-sticker" data-sticker="think"></div><p>${t('loadError')}</p><a class="btn" href="#/library">${icon('chevron-left')} ${t('tabLibrary')}</a></div>`; return; }
   }
+  if (page === 'auth') return renderAuth(a || 'signin');
+  if (page === 'league') return renderLeague();
+  if (page === 'assistant') { tabbar.hidden = true; return renderAssistant(view); }
   if (page === 'c') return renderCollection(a);
   if (page && page.startsWith('import')) return renderImport();
   if (page === 'learn') return renderLearn(view, a);
@@ -415,6 +544,8 @@ let hydrateQueued = false;
 new MutationObserver(() => { if (hydrateQueued) return; hydrateQueued = true; requestAnimationFrame(() => { hydrateQueued = false; hydrateStickers(); }); }).observe(document.body, { childList: true, subtree: true });
 initAds();
 checkRevoked().catch(() => {});
+initBilling().then(() => store.get('account') && linkAccount(store.get('account').uid)).catch(() => {});
+settleLastWeek().then((r) => r && r.moved && toast(`<b>${t(r.moved > 0 ? 'promoted' : 'demoted')}</b>`)).catch(() => {});
 
 setUiLang(store.get('uiLang') || defaultUiLang(store.get('targetLang')));
 applyTheme();

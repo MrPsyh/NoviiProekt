@@ -2,7 +2,7 @@
   "appId": "app.lesi.reader",
   "appName": "Lesi",
   "webDir": "app",
-  "backgroundColor": "#fbf8f3",
+  "backgroundColor": "#f2f2f7",
   "android": { "allowMixedContent": false },
   "ios": { "contentInset": "never" },
   "plugins": {

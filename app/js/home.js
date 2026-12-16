@@ -1,19 +1,21 @@
 // Головна: привітання сови, прогрес (рівень і XP), швидкі дії, серія днів, «продовжити читання».
 import * as store from './store.js';
+import { icon } from './icons.js';
 import { t } from './i18n.js';
 import { esc, speak } from './ui.js';
 import { levelInfo, week, todayXP } from './xp.js';
 import { dueWords, masteredCount } from './srs.js';
 import { loadIndex } from './library.js';
 import { LOGO_MARK } from './stickers.js';
+import { TIERS, tierIndex, weekXP } from './leagues.js';
 
 export function topStats(flag = true) {
   const { level } = levelInfo();
   return `<div class="top-stats">
     ${flag ? '<span class="flag-de" title="Deutsch"></span>' : ''}
-    <span class="ts"><b>🔥</b>${store.streak()}</span>
-    <span class="ts"><b>👑</b>${level}</span>
-    <span class="ts"><b>🧠</b>${masteredCount()}</span>
+    <span class="ts ts-fire">${icon('flame')}${store.streak()}</span>
+    <span class="ts ts-crown">${icon('crown')}${level}</span>
+    <span class="ts ts-brain">${icon('brain')}${masteredCount()}</span>
   </div>`;
 }
 
@@ -44,15 +46,17 @@ export async function renderHome(view) {
       <div class="xpbar"><div style="width:${(inLevel / need) * 100}%"></div></div>
       <div class="row-between tight muted small"><span>${t('dailyGoal')}: ${Math.min(tx, goal)} / ${goal} XP</span><span>${inLevel} / ${need} XP</span></div>
       <div class="quick">
-        <a href="#/library"><span class="qi qi-blue">📖</span>${t('qRead')}</a>
-        <a href="#/learn"><span class="qi qi-red">🏋️</span>${t('qPractice')}</a>
-        <a href="#/achievements"><span class="qi qi-gold">🏆</span>${t('qAchievements')}</a>
-        <a href="#/learn/words"><span class="qi qi-green">🗂️</span>${t('qWords')}</a>
+        <a href="#/library"><span class="qi qi-blue">${icon('book-open')}</span>${t('qRead')}</a>
+        <a href="#/learn"><span class="qi qi-red">${icon('dumbbell')}</span>${t('qPractice')}</a>
+        <a href="#/achievements"><span class="qi qi-gold">${icon('trophy')}</span>${t('qAchievements')}</a>
+        <a href="#/assistant"><span class="qi qi-green">${icon('sparkles')}</span>${t('qLesi')}</a>
       </div>
     </section>
 
+    <a class="card league-card" href="#/league"><span class="lc-ic tier-${TIERS[tierIndex()].id}">${icon('trophy')}</span>
+      <div><b>${t('tier_' + TIERS[tierIndex()].id)} ${t('league')}</b><small>${weekXP()} XP · ${t('thisWeek')}</small></div><span class="chev">${icon('chevron-right')}</span></a>
     <section class="card streak-card">
-      <div class="streak-head"><span class="flame">🔥</span><div><b>${t('dayStreak')}</b>
+      <div class="streak-head"><span class="flame">${icon('flame')}</span><div><b>${t('dayStreak')}</b>
         <div class="hot small">${streak ? t('daysInRow', { n: streak }) : t('startStreak')}</div></div></div>
       <div class="week">${days.map((d, i) => `<div class="wd ${d.done ? 'done' : ''} ${d.today ? 'today' : ''}">
         <small>${names[i]}</small><i>${d.done ? '✓' : ''}</i></div>`).join('')}</div>
@@ -61,13 +65,13 @@ export async function renderHome(view) {
     ${recent ? `<button class="continue" data-book="${recent.b.id}">
       <img src="${recent.b.cover || `covers/${recent.b.id}.svg`}" alt=""><div><small>${t('continue')}</small><strong>${esc(recent.b.title)}</strong>
       <span class="muted">${esc(recent.b.author)}</span><div class="bar"><div style="width:${Math.round(recent.p.pct * 100)}%"></div></div></div>
-      <span class="play">▶</span></button>` : ''}
+      <span class="play">${icon('play')}</span></button>` : ''}
 
-    ${due ? `<a class="card due-card" href="#/study/cards"><div class="due-ic">🃏</div><div><b>${t('dueNow', { n: due })}</b>
+    ${due ? `<a class="card due-card" href="#/study/cards"><div class="due-ic">${icon('layers')}</div><div><b>${t('dueNow', { n: due })}</b>
       <small class="muted">${t('modeCardsSub')}</small></div><span class="btn small-btn">${t('practiceNow')}</span></a>` : ''}
 
     ${wod ? `<section class="card wod"><small class="muted">${t('wordOfDay')}</small>
-      <div class="wod-row"><button class="say" data-say="${esc(wod.de)}">🔊</button><div><b class="wod-de">${esc(wod.de)}</b>
+      <div class="wod-row"><button class="say" data-say="${esc(wod.de)}">${icon('volume-2')}</button><div><b class="wod-de">${esc(wod.de)}</b>
       <div class="wod-tr">${esc(wod.tr)}</div></div></div>
       ${wod.context ? `<p class="wod-ctx">${esc(wod.context)}</p>` : ''}</section>` : ''}
     <p class="about small"><i class="logo">${LOGO_MARK}</i>Lesi</p>`;

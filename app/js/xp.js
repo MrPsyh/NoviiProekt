@@ -1,5 +1,6 @@
 // Досвід (XP) і рівні: XP дають за збережені слова, прочитані розділи й правильні відповіді.
 import * as store from './store.js';
+import { trackWeekXP } from './leagues.js';
 
 export const XP = { word: 2, chapter: 15, answer: 3, perfectBonus: 10, speak: 5, bookDone: 50 };
 // рівень n потребує 100 + 50·(n−1) XP понад попередній
@@ -15,6 +16,7 @@ export function addXP(n) {
   store.set('xp', store.get('xp') + n);
   store.update('xpToday', (x) => (x?.date === d ? { date: d, xp: x.xp + n } : { date: d, xp: n }));
   store.markStudyDay();
+  trackWeekXP(n);
   return levelInfo().level > before; // true = новий рівень
 }
 export const todayXP = () => { const x = store.get('xpToday'); return x?.date === store.today() ? x.xp : 0; };

@@ -1,5 +1,5 @@
 import * as store from './store.js';
-const THEME_COLOR = { light: '#fbf8f3', sepia: '#f4ecd8', grey: '#2b2d31', black: '#000000' };
+const THEME_COLOR = { light: '#f2f2f7', sepia: '#f4ecd8', grey: '#1c1c1e', black: '#000000' };
 export function applyTheme() {
   const th = store.get('theme') || 'light';
   document.documentElement.dataset.theme = th;

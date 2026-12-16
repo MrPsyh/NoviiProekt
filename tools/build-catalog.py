@@ -51,8 +51,9 @@ with open(os.path.join(CACHE, 'pg_catalog.csv'), encoding='utf-8') as fh:
         if r['Type'] != 'Text' or r['Language'].strip() != 'de':
             continue
         subj = r['Subjects'] + ' ' + r['Bookshelves']
-        if BAD.search(subj) or not LIT.search(r['LoCC'] or '') or (r['LoCC'] or '').startswith('PF'):  # PF — підручники німецької
+        if BAD.search(subj) or (r['LoCC'] or '').startswith('PF'):  # PF — підручники німецької
             continue
+        nonfiction = not LIT.search(r['LoCC'] or '')
         ps = people(r['Authors'])
         creators = [p for p in ps if p['role'] in ('Author', 'Translator')]
         if not creators or any(p['died'] is None or p['died'] > PD_YEAR for p in creators):
@@ -71,6 +72,7 @@ with open(os.path.join(CACHE, 'pg_catalog.csv'), encoding='utf-8') as fh:
         if POETRY.search(subj): coll.append('poetry')
         if DRAMA.search(subj): coll.append('drama')
         if (r['LoCC'] or '').startswith('B'): coll.append('philosophy')
+        if nonfiction and not coll: coll.append('science')
         if not coll: coll.append('world')
         books.append({
             'g': gid, 't': main[:120], 'st': subtitle[:120], 'a': a['name'] if a else 'Anonym', 'ay': a['years'] if a else '',

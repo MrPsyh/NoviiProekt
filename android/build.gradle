@@ -22,6 +22,8 @@ allprojects {
         google()
         mavenCentral()
     }
+    // androidx.browser 1.9 потребує AGP 8.9+, тримаємо 1.8 (сумісна з Custom Tabs для входу через Google)
+    configurations.all { resolutionStrategy { force "androidx.browser:browser:1.8.0" } }
 }
 
 task clean(type: Delete) {

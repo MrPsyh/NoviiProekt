@@ -1,3 +1,4 @@
+import { iconSvg } from './icons.js';
 // Маскот Lesi — сова Лесі. Векторна (SVG): об'ємне тіло, лицьовий диск, бурштинові очі,
 // пір'я на грудях і крилах, кігті. Різні пози-стікери: sticker('read'), sticker('wave')…
 // Працює офлайн і чітка на будь-якому екрані.
@@ -110,18 +111,18 @@ export const LOGO_MARK = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 6
 
 // Досягнення: значки-шестикутники; відкриваються за прогрес.
 export const ACHIEVEMENTS = [
-  { id: 'first-word', icon: '🔤', color: ['#4f8ff7', '#2f5fcf'], pose: 'globe', test: (s) => s.words >= 1 },
-  { id: 'ten-words', icon: '📘', color: ['#55b3f0', '#2b7fc0'], pose: 'read', test: (s) => s.words >= 10 },
-  { id: 'fifty-words', icon: '📚', color: ['#7b6cf6', '#5141c9'], pose: 'star', test: (s) => s.words >= 50 },
-  { id: 'first-session', icon: '⭐', color: ['#2f4b72', '#1b2d47'], pose: 'party', test: (s) => s.sessions >= 1 },
-  { id: 'perfect', icon: '🏅', color: ['#ffb547', '#f0851b'], pose: 'star', test: (s) => s.perfect >= 1 },
-  { id: 'streak-3', icon: '🔥', color: ['#ff8a5b', '#e5532f'], pose: 'fire', test: (s) => s.streak >= 3 },
-  { id: 'streak-7', icon: '❤️', color: ['#ff6b8b', '#d43d63'], pose: 'heart', test: (s) => s.streak >= 7 },
-  { id: 'mastered-10', icon: '🧠', color: ['#3cc0a0', '#1f8f73'], pose: 'wave', test: (s) => s.mastered >= 10 },
-  { id: 'book-done', icon: '📖', color: ['#46b37a', '#2a8656'], pose: 'sleep', test: (s) => s.booksDone >= 1 },
-  { id: 'speaker', icon: '🎤', color: ['#5bc0eb', '#2e8fbf'], pose: 'mic', test: (s) => s.spoken >= 5 },
-  { id: 'level-5', icon: '👑', color: ['#ffd166', '#e9a100'], pose: 'star', test: (s) => s.level >= 5 },
-  { id: 'polyglot', icon: '🌍', color: ['#9aa5b1', '#6b7785'], pose: 'globe', test: (s) => s.words >= 200 },
+  { id: 'first-word', icon: 'languages', color: ['#4f8ff7', '#2f5fcf'], pose: 'globe', test: (s) => s.words >= 1 },
+  { id: 'ten-words', icon: 'book-open', color: ['#55b3f0', '#2b7fc0'], pose: 'read', test: (s) => s.words >= 10 },
+  { id: 'fifty-words', icon: 'library', color: ['#7b6cf6', '#5141c9'], pose: 'star', test: (s) => s.words >= 50 },
+  { id: 'first-session', icon: 'star', color: ['#2f4b72', '#1b2d47'], pose: 'party', test: (s) => s.sessions >= 1 },
+  { id: 'perfect', icon: 'medal', color: ['#ffb547', '#f0851b'], pose: 'star', test: (s) => s.perfect >= 1 },
+  { id: 'streak-3', icon: 'flame', color: ['#ff8a5b', '#e5532f'], pose: 'fire', test: (s) => s.streak >= 3 },
+  { id: 'streak-7', icon: 'zap', color: ['#ff6b8b', '#d43d63'], pose: 'heart', test: (s) => s.streak >= 7 },
+  { id: 'mastered-10', icon: 'brain', color: ['#3cc0a0', '#1f8f73'], pose: 'wave', test: (s) => s.mastered >= 10 },
+  { id: 'book-done', icon: 'book-marked', color: ['#46b37a', '#2a8656'], pose: 'sleep', test: (s) => s.booksDone >= 1 },
+  { id: 'speaker', icon: 'mic', color: ['#5bc0eb', '#2e8fbf'], pose: 'mic', test: (s) => s.spoken >= 5 },
+  { id: 'level-5', icon: 'crown', color: ['#ffd166', '#e9a100'], pose: 'star', test: (s) => s.level >= 5 },
+  { id: 'polyglot', icon: 'globe', color: ['#9aa5b1', '#6b7785'], pose: 'globe', test: (s) => s.words >= 200 },
 ];
 
 export function badge(a, got = true) {
@@ -131,7 +132,7 @@ export function badge(a, got = true) {
     <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>
     <path d="M50 4l42 24v52L50 104 8 80V28z" fill="url(#${gid})" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
     <path d="M50 14l33 19v12Q50 30 17 45V33z" fill="#fff" opacity=".18"/>
-    <text x="50" y="68" text-anchor="middle" font-size="36" ${got ? '' : 'opacity=".55"'}>${got ? a.icon : '🔒'}</text></svg>`;
+    ${iconSvg(got ? a.icon : 'lock', `x="29" y="36" width="42" height="42" color="#fff" stroke-width="2.2" ${got ? '' : 'opacity=".75"'}`)}</svg>`;
 }
 
 // Заповнює всі елементи з data-sticker="поза" відповідним SVG.

@@ -27,3 +27,23 @@ export const ADS = {
   android: { interstitial: 'ca-app-pub-3940256099942544/1033173712', rewarded: 'ca-app-pub-3940256099942544/5224354917' },
   ios: { interstitial: 'ca-app-pub-3940256099942544/4411468910', rewarded: 'ca-app-pub-3940256099942544/1712485313' },
 };
+
+// Акаунти (Firebase Authentication). Порожньо = вхід вимкнений, працює гостьовий режим.
+// Як отримати ключі — docs/ACCOUNTS.md (≈10 хвилин).
+export const AUTH = {
+  firebaseApiKey: '',     // Firebase → Project settings → Web API Key
+  firebaseProjectId: '',  // Firebase → Project settings → Project ID (для ліг, Firestore)
+  googleWebClientId: '',  // Google Cloud → Credentials → OAuth client ID (Web)
+  googleIosClientId: '',  // OAuth client ID (iOS), для входу через Google на iPhone
+};
+
+// Асистентка Лесі (ШІ-чат). Адреса сервера server/assistant-proxy.js. Порожньо = Лесі пояснює слова
+// й граматику офлайн зі свого словника, без вільного чату.
+export const ASSISTANT_URL = '';
+
+// Підписки (RevenueCat → Google Play / App Store). Інструкція: docs/LAUNCH.md.
+export const BILLING = {
+  revenueCatAndroidKey: '', // RevenueCat → Project → API keys → Google Play (goog_…)
+  revenueCatIosKey: '',     // RevenueCat → API keys → App Store (appl_…)
+  entitlement: 'premium',   // назва entitlement у RevenueCat
+};

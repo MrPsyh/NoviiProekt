@@ -1,6 +1,6 @@
 {
   "name": "lesi",
-  "version": "0.2.0",
+  "version": "0.7.0",
   "private": true,
   "description": "Немецкие книги с мгновенным переводом слов и фраз + локальная админ-панель промокодов",
   "scripts": {
@@ -19,6 +19,7 @@
     "node": ">=18"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
     "@capacitor-community/admob": "^7.2.0",
     "@capacitor-community/speech-recognition": "^7.0.1",
     "@capacitor-community/text-to-speech": "^6.1.0",
@@ -28,11 +29,15 @@
     "@capacitor/haptics": "^7.0.5",
     "@capacitor/ios": "^7.6.10",
     "@capacitor/splash-screen": "^7.0.5",
-    "@capacitor/status-bar": "^7.0.6"
+    "@capacitor/status-bar": "^7.0.6",
+    "@capgo/capacitor-social-login": "^7.20.0",
+    "@revenuecat/purchases-capacitor": "^11.3.3"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.6.10",
+    "@fontsource/inter": "^5.3.2",
     "@fontsource/literata": "^5.3.0",
-    "@fontsource/nunito": "^5.3.1"
+    "@fontsource/nunito": "^5.3.1",
+    "lucide-static": "^1.93.0"
   }
 }

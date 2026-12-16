@@ -27,6 +27,8 @@ const DEFAULTS = {
   unlocked: [], // книжки, відкриті переглядом реклами
   imported: [], // книжки, які користувач додав сам
   adCredits: 0,
+  account: null, // { uid, email, name, photo, provider, idToken, refreshToken }
+  authSkipped: false,
   readMode: 'pages',
 };
 

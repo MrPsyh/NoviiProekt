@@ -3,6 +3,7 @@
 // з BOOKS_CDN_URL і зберігається на телефоні).
 import { BOOKS_CDN_URL } from './config.js';
 import * as store from './store.js';
+import { icon } from './icons.js';
 import { loadCatalog, loadGutenbergBook } from './gutenberg.js';
 
 let indexPromise;
@@ -62,9 +63,10 @@ export async function loadBook(id, onProgress) {
   return cache.get(id);
 }
 
-export const COLLECTION_ORDER = ['kids', 'graded', 'school-de', 'school-ua', 'world', 'slavic', 'ukraine', 'japan', 'poetry', 'drama', 'philosophy'];
-export const COLLECTION_ICON = {
-  kids: '🧸', graded: '🌱', 'school-de': '🇩🇪', 'school-ua': '🎒', world: '🌍', slavic: '📜', ukraine: '🌻', japan: '🎌', poetry: '🪶', drama: '🎭', philosophy: '🦉',
-};
+export const COLLECTION_ORDER = ['kids', 'graded', 'school-de', 'school-ua', 'world', 'slavic', 'ukraine', 'japan', 'poetry', 'drama', 'philosophy', 'science'];
+export const COLLECTION_ICON = Object.fromEntries(Object.entries({
+  kids: 'baby', graded: 'sprout', 'school-de': 'school', 'school-ua': 'graduation-cap', world: 'globe', slavic: 'scroll', ukraine: 'flower-2',
+  japan: 'map', poetry: 'feather', drama: 'drama', philosophy: 'lightbulb', science: 'compass',
+}).map(([k, v]) => [k, icon(v, 'coll-ic')]));
 export const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1'];
 export const readingMinutes = (words) => Math.max(1, Math.round(words / 130));

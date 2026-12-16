@@ -1,5 +1,6 @@
 // Розділ «Вчити»: статистика, режими тренування (картки / тест / письмо), стікери, словник.
 import * as store from './store.js';
+import { icon } from './icons.js';
 import { t, langName } from './i18n.js';
 import { $, $$, esc, speak, haptic, openSheet, closeSheet } from './ui.js';
 import { dueWords, grade, masteredCount, removeWord, shuffle, sameWord, MASTERED_BOX } from './srs.js';
@@ -24,11 +25,11 @@ export function renderLearn(view, focus) {
       <div><b>${masteredCount()}</b><span>${t('statMastered')}</span></div>
     </div>
     <div class="modes">
-      ${mode('cards', '🃏', t('modeCards'), t('modeCardsSub'))}
-      ${mode('quiz', '✅', t('modeQuiz'), t('modeQuizSub'))}
-      ${mode('match', '🔗', t('modeMatch'), t('modeMatchSub'))}
-      ${mode('write', '✍️', t('modeWrite'), t('modeWriteSub'))}
-      ${mode('speak', '🎤', t('modeSpeak'), t('modeSpeakSub'))}
+      ${mode('cards', icon('layers'), t('modeCards'), t('modeCardsSub'))}
+      ${mode('quiz', icon('circle-check'), t('modeQuiz'), t('modeQuizSub'))}
+      ${mode('match', icon('link'), t('modeMatch'), t('modeMatchSub'))}
+      ${mode('write', icon('pencil'), t('modeWrite'), t('modeWriteSub'))}
+      ${mode('speak', icon('mic'), t('modeSpeak'), t('modeSpeakSub'))}
     </div>
     <h3 class="section-title">${t('badges')} <a href="#/achievements" class="small">${got.size}/${ACHIEVEMENTS.length} ›</a></h3>
     <div class="badge-strip">${ACHIEVEMENTS.slice(0, 6).map((a) => `<div class="bd ${got.has(a.id) ? 'got' : ''}">${badge(a, got.has(a.id))}</div>`).join('')}</div>
@@ -41,7 +42,7 @@ export function renderLearn(view, focus) {
     $('#vl').innerHTML = store.get('vocab')
       .filter((v) => !q || v.de.toLowerCase().includes(q) || (v.tr || '').toLowerCase().includes(q))
       .map((v) => `<li>
-        <button class="say" data-say="${esc(v.de)}" aria-label="speak">🔊</button>
+        <button class="say" data-say="${esc(v.de)}" aria-label="speak">${icon('volume-2')}</button>
         <div class="vw"><b>${esc(v.de)}</b><span>${esc(v.tr)}</span>${v.context ? `<small>${esc(v.context)}</small>` : ''}</div>
         <div class="box-meter" title="${v.box}/5">${Array.from({ length: 5 }, (_, k) => `<i class="${k < v.box ? 'on' : ''}"></i>`).join('')}</div>
         <button class="icon-btn del" data-del="${v.id}" aria-label="${t('remove')}">✕</button></li>`).join('');
@@ -114,7 +115,7 @@ export function renderStudy(view, kind, all = false) {
       const others = shuffle(store.get('vocab').filter((x) => x.id !== w.id && x.tr && x.tr !== w.tr)).slice(0, 3);
       const options = shuffle([w, ...others]);
       view.innerHTML = `${head()}
-        <div class="quiz-q"><button class="say big-say" data-say="${esc(w.de)}">🔊</button><div class="big">${esc(w.de)}</div>
+        <div class="quiz-q"><button class="say big-say" data-say="${esc(w.de)}">${icon('volume-2')}</button><div class="big">${esc(w.de)}</div>
           ${w.context ? `<p class="ctx">${esc(w.context)}</p>` : ''}</div>
         <div class="options">${options.map((o) => `<button class="opt" data-id="${o.id}">${esc(o.tr)}</button>`).join('')}</div>`;
       $('[data-say]').onclick = () => speak(w.de);
@@ -127,7 +128,7 @@ export function renderStudy(view, kind, all = false) {
     } else if (kind === 'speak') {
       view.innerHTML = `${head()}
         <h2 class="ex-title">${t('modeSpeak')}</h2><p class="ex-sub">${t('tapMic')}</p>
-        <div class="say-card"><button class="say-play" data-say="${esc(w.de)}">🔊</button><div><b>${esc(w.de)}</b><small>${esc(w.tr)}</small></div></div>
+        <div class="say-card"><button class="say-play" data-say="${esc(w.de)}">${icon('volume-2')}</button><div><b>${esc(w.de)}</b><small>${esc(w.tr)}</small></div></div>
         <div class="speak-zone"><div class="speak-owl" data-sticker="mic"></div>
           <button class="mic" id="mic" aria-label="mic"><svg viewBox="0 0 24 24" width="34" height="34"><rect x="8" y="2" width="8" height="13" rx="4" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button></div>
         <div id="sres" class="wres"></div>
@@ -258,9 +259,9 @@ function finishScreen(view, { ok, total, results, earned, again }) {
     <h1>${lvlUp ? t('levelUp') : t('lessonDone')}</h1>
     <p class="muted">${t('amazing')}</p>
     <div class="rewards">
-      <div><span>🔥</span><b>${store.streak()}</b><small>${t('streakLabel')}</small></div>
-      <div><span>⭐</span><b>+${earned}</b><small>${t('xpEarned')}</small></div>
-      <div><span>👑</span><b>${level}</b><small>${t('levelLabel')}</small></div>
+      <div><span class="r-fire">${icon('flame')}</span><b>${store.streak()}</b><small>${t('streakLabel')}</small></div>
+      <div><span class="r-star">${icon('zap')}</span><b>+${earned}</b><small>${t('xpEarned')}</small></div>
+      <div><span class="r-crown">${icon('crown')}</span><b>${level}</b><small>${t('levelLabel')}</small></div>
     </div>
     <p class="score">${t('sessionStats', { ok, n: total })}</p>
     <div class="dots-res">${results.map((r) => `<i class="${r ? 'ok' : 'bad'}"></i>`).join('')}</div>
@@ -274,11 +275,11 @@ function finishScreen(view, { ok, total, results, earned, again }) {
 // ---------- усі досягнення ----------
 export function renderAchievements(view) {
   const got = new Set(store.get('achievements'));
-  view.innerHTML = `<header class="top"><a class="icon-btn" href="#/learn">←</a><h1 class="h-coll">${t('qAchievements')}</h1><span></span></header>
+  view.innerHTML = `<header class="top"><a class="icon-btn" href="#/learn">${icon('chevron-left')}</a><h1 class="h-coll">${t('qAchievements')}</h1><span></span></header>
     <div class="card rewards flat">
-      <div><span>🔥</span><b>${store.streak()}</b><small>${t('streakLabel')}</small></div>
-      <div><span>👑</span><b>${levelInfo().level}</b><small>${t('levelLabel')}</small></div>
-      <div><span>🧠</span><b>${masteredCount()}</b><small>${t('learnedLabel')}</small></div>
+      <div><span class="r-fire">${icon('flame')}</span><b>${store.streak()}</b><small>${t('streakLabel')}</small></div>
+      <div><span class="r-crown">${icon('crown')}</span><b>${levelInfo().level}</b><small>${t('levelLabel')}</small></div>
+      <div><span class="r-brain">${icon('brain')}</span><b>${masteredCount()}</b><small>${t('learnedLabel')}</small></div>
     </div>
     <h3 class="section-title">${t('badges')} <small>${got.size}/${ACHIEVEMENTS.length}</small></h3>
     <div class="badge-grid">${ACHIEVEMENTS.map((a) => `<div class="bcell ${got.has(a.id) ? 'got' : ''}">${badge(a, got.has(a.id))}<small>${t('ach.' + a.id)}</small></div>`).join('')}</div>`;

@@ -1,5 +1,6 @@
 // Екран читання: розділ книжки, переклад слова за дотиком, переклад/цитата виділеного фрагмента.
 import * as store from './store.js';
+import { icon } from './icons.js';
 import { t, langName } from './i18n.js';
 import { translate } from './translate.js';
 import { addWord, hasWord } from './srs.js';
@@ -9,6 +10,7 @@ import { checkAchievements } from './achievements.js';
 import { addXP, XP } from './xp.js';
 import { showInterstitial } from './ads.js';
 import { ADS } from './config.js';
+import { germanVoices, prettyVoice, speakText, stopSpeaking } from './tts.js';
 import { lookup, headword, grammarLines, ipaToCyr, ARTICLE, POS_NAME } from './lexicon.js';
 
 const FREE_PASSAGE_WORDS = 40;
@@ -40,13 +42,15 @@ export async function showWord(raw, context = '', bookId = null) {
   openSheet(`
     <div class="tr-head">
       <div class="tr-hw"><div class="tr-word" id="hw">${esc(word)}</div><div class="tr-sub" id="sub">Deutsch → ${esc(langName(store.get('targetLang')))}</div></div>
-      <button class="icon-btn big-speak" id="sp" aria-label="speak">🔊</button>
+      <button class="icon-btn big-speak" id="sp" aria-label="speak">${icon('volume-2')}</button>
     </div>
     <div class="tr-body" id="trb"><div class="skeleton"></div><div class="skeleton short"></div></div>
     <div class="sheet-actions">
       <button class="btn" id="save" disabled>＋ ${t('save')}</button>
       ${context ? `<button class="btn ghost" id="sent">${t('sentence')}</button>` : ''}
+      <button class="btn ghost ask-lesi" id="askL">${icon('sparkles')} ${t('askLesiBtn')}</button>
     </div>`, { className: 'word-sheet' });
+  $('#askL').onclick = () => { store.set('askLesi', { q: t('explainWordQ', { w: word }), context }); closeSheet(); location.hash = '#/assistant'; };
   $('#sent') && ($('#sent').onclick = () => showPhrase(context.trim(), bookId));
   // з великої літери на початку речення — ще не означає іменник
   const atStart = context && context.trim().startsWith(word);
@@ -113,9 +117,9 @@ export async function showPhrase(text, bookId) {
   }
   openSheet(`
     <div class="tr-head"><blockquote class="tr-quote">${esc(text)}</blockquote>
-      <button class="icon-btn" id="sp" aria-label="speak">🔊</button></div>
+      <button class="icon-btn" id="sp" aria-label="speak">${icon('volume-2')}</button></div>
     <div class="tr-body" id="trb"><div class="skeleton"></div><div class="skeleton"></div></div>
-    <div class="sheet-actions"><button class="btn ghost" id="qc">🖼️ ${t('shareQuote')}</button></div>`);
+    <div class="sheet-actions"><button class="btn ghost" id="qc">${icon('quote')} ${t('shareQuote')}</button></div>`);
   $('#sp').onclick = () => speak(text);
   $('#qc').onclick = () => quoteCard(text, bookId);
   try {
@@ -157,7 +161,7 @@ export async function quoteCard(text, bookId) {
   x.globalAlpha = 1;
   const url = c.toDataURL('image/png');
   openSheet(`<img class="quote-img" src="${url}" alt="">
-    <div class="sheet-actions"><button class="btn" id="shr">↗ ${t('shareQuote')}</button><a class="btn ghost" download="lesi-quote.png" href="${url}">⬇ ${t('download')}</a></div>`);
+    <div class="sheet-actions"><button class="btn" id="shr">${icon('share-2')} ${t('shareQuote')}</button><a class="btn ghost" download="lesi-quote.png" href="${url}">⬇ ${t('download')}</a></div>`);
   $('#shr').onclick = async () => {
     try {
       const blob = await (await fetch(url)).blob();
@@ -214,7 +218,7 @@ export function initSelection() {
   });
 }
 export function selbarLabels() {
-  $('#selbar').innerHTML = `<button data-act="translate">🌐 ${t('translate')}</button><button data-act="quote">❝ ${t('quote')}</button>`;
+  $('#selbar').innerHTML = `<button data-act="translate">${icon('languages')} ${t('translate')}</button><button data-act="quote">${icon('quote')} ${t('quote')}</button>`;
 }
 
 // ---------- сам екран ----------
@@ -226,6 +230,8 @@ export function teardownReader() {
   scrollHandler = null;
   pagerCleanup?.();
   pagerCleanup = null;
+  audioCleanup?.();
+  audioCleanup = null;
 }
 
 function saveProgress(meta, ch, total, r) {
@@ -256,10 +262,11 @@ export function renderReader(view, meta, book, ch) {
   document.body.classList.toggle('paged-mode', paged);
   view.innerHTML = `
     <header class="reader-top">
-      <button class="icon-btn" id="rb" aria-label="back">←</button>
+      <button class="icon-btn" id="rb" aria-label="back">${icon('chevron-left')}</button>
       <div class="rt"><strong>${esc(meta.title)}</strong><small>${esc(meta.author)}${total > 1 ? ` · ${ch + 1}/${total}` : ''}</small></div>
+      <button class="icon-btn" id="listen" aria-label="listen">${icon('headphones')}</button>
       <button class="icon-btn" id="disp" aria-label="display">Aa</button>
-      ${total > 1 ? '<button class="icon-btn" id="toc" aria-label="contents">☰</button>' : ''}
+      ${total > 1 ? `<button class="icon-btn" id="toc" aria-label="contents">${icon('list-ordered')}</button>` : ''}
     </header>
     ${paged
       ? `<div class="pager" id="pager"><article class="reader-text paged font-${store.get('font')}" id="art" data-book="${esc(meta.id)}" lang="de">${body}${endBlock}</article></div>
@@ -289,6 +296,72 @@ export function renderReader(view, meta, book, ch) {
     w.classList.add('active');
     showWord(w.textContent, w.closest('.s')?.textContent.replace(/\s+/g, ' ').trim() || '', meta.id);
   };
+  // ---------- режими читання ----------
+  let reveal = (el) => el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  applyReadStyle(art);
+  // ---------- аудіокнига ----------
+  $('#listen').onclick = () => (player ? closePlayer() : openPlayer(true));
+  let player = null, current = -1, playing = false;
+  const sentences = () => $$('#art .s');
+  function mark(i) {
+    $$('#art .s.reading').forEach((x) => x.classList.remove('reading'));
+    const s = sentences()[i];
+    if (s) { s.classList.add('reading'); reveal(s); if (art.classList.contains('focus-mode')) setFocus(s); }
+  }
+  async function playFrom(i) {
+    playing = true; updateBtn();
+    const list = sentences();
+    for (current = i; current < list.length && playing; current++) {
+      mark(current);
+      await speakText(list[current].textContent.replace(/\s+/g, ' ').trim());
+    }
+    if (playing && current >= list.length) {
+      if (ch < total - 1) { sessionStorage.setItem('lf:autoplay', '1'); location.hash = `#/read/${meta.id}/${ch + 1}`; }
+      else { playing = false; updateBtn(); }
+    }
+  }
+  function updateBtn() { const b = $('#plPlay'); if (b) b.innerHTML = icon(playing ? 'pause' : 'play'); }
+  async function openPlayer(autostart) {
+    const voices = await germanVoices();
+    const cur = store.get('ttsVoice');
+    const rate = store.get('ttsRate') || 0.95;
+    player = document.createElement('div');
+    player.className = 'player';
+    player.innerHTML = `<button class="pl-b" id="plPrev">${icon('skip-back')}</button>
+      <button class="pl-b pl-main" id="plPlay">${icon('play')}</button>
+      <button class="pl-b" id="plNext">${icon('skip-forward')}</button>
+      <button class="pl-chip" id="plRate">${rate}×</button>
+      <select class="pl-voice" id="plVoice">${voices.length ? voices.map((v, i) => `<option value="${esc(String(v.id))}" ${String(v.id) === String(cur) ? 'selected' : ''}>${esc(prettyVoice(v, i))}</option>`).join('')
+        : `<option>${t('defaultVoice')}</option>`}</select>
+      <button class="pl-b" id="plClose">${icon('x')}</button>`;
+    document.body.appendChild(player);
+    document.body.classList.add('has-player');
+    $('#plPlay').onclick = () => { if (playing) { playing = false; stopSpeaking(); updateBtn(); } else playFrom(Math.max(0, current < 0 ? firstVisible() : current)); };
+    $('#plPrev').onclick = () => { stopSpeaking(); playing = false; setTimeout(() => playFrom(Math.max(0, current - 1)), 80); };
+    $('#plNext').onclick = () => { stopSpeaking(); playing = false; setTimeout(() => playFrom(Math.min(sentences().length - 1, current + 1)), 80); };
+    $('#plRate').onclick = () => {
+      const steps = [0.7, 0.85, 0.95, 1.1, 1.25];
+      const r = steps[(steps.indexOf(store.get('ttsRate') || 0.95) + 1) % steps.length];
+      store.set('ttsRate', r); $('#plRate').textContent = r + '×';
+    };
+    $('#plVoice').onchange = (e) => { const v = e.target.value; store.set('ttsVoice', /^\d+$/.test(v) ? Number(v) : v); speakText('Hallo! Ich lese dir vor.'); };
+    $('#plClose').onclick = closePlayer;
+    if (autostart) playFrom(firstVisible());
+  }
+  function firstVisible() {
+    const list = sentences();
+    const box = (paged ? $('#pager') : document.documentElement).getBoundingClientRect();
+    const i = list.findIndex((s) => { const r = s.getBoundingClientRect(); return r.right > box.left + 2 && r.top >= (paged ? box.top : 60); });
+    return i < 0 ? 0 : i;
+  }
+  function closePlayer() {
+    playing = false; stopSpeaking();
+    player?.remove(); player = null;
+    document.body.classList.remove('has-player');
+    $$('#art .s.reading').forEach((x) => x.classList.remove('reading'));
+  }
+  audioCleanup = closePlayer;
+  if (sessionStorage.getItem('lf:autoplay')) { sessionStorage.removeItem('lf:autoplay'); setTimeout(() => openPlayer(true), 600); }
 
   if (!paged) {
     art.addEventListener('click', (e) => {
@@ -323,6 +396,7 @@ export function renderReader(view, meta, book, ch) {
     if (keepRatio) page = Math.round(ratio * (pages - 1));
     go(page, false);
   };
+  reveal = (el) => { const p = Math.floor(el.offsetLeft / W); if (p !== page) go(p); };
   const go = (p, animate = true) => {
     page = Math.max(0, Math.min(pages - 1, p));
     art.style.transition = animate ? 'transform .28s cubic-bezier(.2,.8,.3,1)' : 'none';
@@ -363,6 +437,7 @@ export function renderReader(view, meta, book, ch) {
     if (moved && Math.abs(dx) > 50) return dx < 0 ? next() : prev();
     if (moved) return go(page);
     if (Date.now() - t0 > 450) return; // довге натискання — це виділення фрази
+    if (e.target.closest('.p-tr, .p-trans')) return;
     const w = e.target.closest('.w');
     if (w) return openWord(w);
     const rx = (e.clientX - pager.getBoundingClientRect().left) / W;
@@ -388,9 +463,13 @@ function displaySheet(rerender) {
     <div class="theme-row">${themes.map((th) => `<button class="theme-dot th-${th} ${store.get('theme') === th ? 'on' : ''}" data-th="${th}">${t('themes.' + th)}</button>`).join('')}</div>
     <div class="row-between"><span>${t('fontSize')}</span><div class="stepper"><button class="icon-btn" data-fs="-1">A−</button><b id="fsv">${store.get('fontSize')}</b><button class="icon-btn" data-fs="1">A+</button></div></div>
     <div class="seg">${['serif', 'sans'].map((f) => `<button class="${store.get('font') === f ? 'on' : ''}" data-font="${f}">${t(f === 'serif' ? 'fontSerif' : 'fontSans')}</button>`).join('')}</div>
-    <div class="seg" style="margin-top:10px">${['pages', 'scroll'].map((m) => `<button class="${mode === m ? 'on' : ''}" data-mode="${m}">${t(m === 'pages' ? 'modePages' : 'modeScroll')}</button>`).join('')}</div>`,
+    <div class="seg" style="margin-top:10px">${['pages', 'scroll'].map((m) => `<button class="${mode === m ? 'on' : ''}" data-mode="${m}">${t(m === 'pages' ? 'modePages' : 'modeScroll')}</button>`).join('')}</div>
+    <div class="lbl-s">${t('readStyle')}</div>
+    <div class="seg">${['normal', 'bilingual', 'focus'].map((m) => `<button class="${(store.get('readStyle') || 'normal') === m ? 'on' : ''}" data-style="${m}">${t('style_' + m)}</button>`).join('')}</div>
+    <label class="switch sheet-switch"><input type="checkbox" id="hintsSw" ${store.get('wordHints') !== false ? 'checked' : ''}><span>${t('wordHints')}</span></label>`,
   { closed: rerender });
   const s = $('#sheet');
+  $('#hintsSw').onchange = (e) => store.set('wordHints', e.target.checked);
   s.onclick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;
@@ -398,8 +477,60 @@ function displaySheet(rerender) {
     if (b.dataset.fs) { store.set('fontSize', Math.min(32, Math.max(14, store.get('fontSize') + Number(b.dataset.fs)))); $('#fsv').textContent = store.get('fontSize'); }
     if (b.dataset.font) { store.set('font', b.dataset.font); $$('[data-font]', s).forEach((x) => x.classList.toggle('on', x === b)); }
     if (b.dataset.mode) { store.set('readMode', b.dataset.mode); $$('[data-mode]', s).forEach((x) => x.classList.toggle('on', x === b)); }
+    if (b.dataset.style) { store.set('readStyle', b.dataset.style); $$('[data-style]', s).forEach((x) => x.classList.toggle('on', x === b)); }
     applyTheme();
   };
 }
 
 export { toast };
+
+// ---------- режими читання: двомовний, фокус, підказки над словами ----------
+let audioCleanup = null;
+function setFocus(s) {
+  $$('#art .s.cur').forEach((x) => x.classList.remove('cur'));
+  s.classList.add('cur');
+}
+function applyReadStyle(art) {
+  const style = store.get('readStyle') || 'normal';
+  art.classList.toggle('focus-mode', style === 'focus');
+  if (style === 'focus') {
+    const first = art.querySelector('.s');
+    if (first) setFocus(first);
+    art.addEventListener('click', (e) => { const s = e.target.closest('.s'); if (s && !e.target.closest('.w')) setFocus(s); });
+  }
+  if (style === 'bilingual') {
+    art.querySelectorAll('p').forEach((p) => {
+      const b = document.createElement('button');
+      b.className = 'p-tr';
+      b.innerHTML = icon('languages');
+      b.setAttribute('aria-label', 'translate');
+      p.appendChild(b);
+    });
+    art.addEventListener('click', async (e) => {
+      const b = e.target.closest('.p-tr');
+      if (!b) return;
+      e.stopPropagation();
+      const p = b.parentElement;
+      if (p.nextElementSibling?.classList.contains('p-trans')) { p.nextElementSibling.remove(); return; }
+      const box = document.createElement('div');
+      box.className = 'p-trans';
+      box.textContent = '…';
+      p.after(box);
+      try { box.textContent = (await translate(p.textContent.replace(/\s+/g, ' ').trim())).text; }
+      catch { box.textContent = t('trError'); }
+    }, true);
+  }
+  if (store.get('wordHints') !== false) {
+    const map = new Map();
+    for (const v of store.get('vocab')) {
+      const tr = (v.tr || '').split(/[,;]/)[0].trim();
+      if (!tr) continue;
+      map.set(v.de.replace(/^(der|die|das)\s+/i, '').toLowerCase(), tr);
+      if (v.form) map.set(v.form.toLowerCase(), tr);
+    }
+    if (map.size) art.querySelectorAll('.w').forEach((w) => {
+      const tr = map.get(w.textContent.toLowerCase());
+      if (tr) { w.classList.add('known'); w.dataset.tr = tr.slice(0, 24); }
+    });
+  }
+}
