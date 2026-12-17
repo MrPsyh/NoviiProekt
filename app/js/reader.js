@@ -1,6 +1,7 @@
 // Екран читання: розділ книжки, переклад слова за дотиком, переклад/цитата виділеного фрагмента.
 import * as store from './store.js';
 import { icon } from './icons.js';
+import { bumpQuest } from './quests.js';
 import { t, langName } from './i18n.js';
 import { translate } from './translate.js';
 import { addWord, hasWord } from './srs.js';
@@ -162,7 +163,16 @@ export async function quoteCard(text, bookId) {
   const url = c.toDataURL('image/png');
   openSheet(`<img class="quote-img" src="${url}" alt="">
     <div class="sheet-actions"><button class="btn" id="shr">${icon('share-2')} ${t('shareQuote')}</button><a class="btn ghost" download="lesi-quote.png" href="${url}">⬇ ${t('download')}</a></div>`);
+  if (window.Capacitor?.isNativePlatform?.()) $('.sheet-actions a[download]')?.remove();
   $('#shr').onclick = async () => {
+    const P = window.Capacitor?.Plugins;
+    if (window.Capacitor?.isNativePlatform?.() && P?.Share && P?.Filesystem) {
+      try {
+        const { uri } = await P.Filesystem.writeFile({ path: `lesi-quote-${Date.now()}.png`, data: url.split(',')[1], directory: 'CACHE' });
+        await P.Share.share({ files: [uri], text: `„${text}“${meta ? ` — ${meta.author}` : ''} · Lesi`, dialogTitle: 'Lesi' });
+      } catch {}
+      return;
+    }
     try {
       const blob = await (await fetch(url)).blob();
       const file = new File([blob], 'lesi-quote.png', { type: 'image/png' });
@@ -241,6 +251,7 @@ function saveProgress(meta, ch, total, r) {
   if (finishedNow) chDone.add(ch);
   const done = prev.done || (ch === total - 1 && r > 0.95);
   store.update('progress', (p) => ({ ...p, [meta.id]: { ch, scroll: r, done, chDone: [...chDone], at: Date.now(), pct: Math.max(prev.pct || 0, (ch + r) / total) } }));
+  if (finishedNow) bumpQuest('chapter');
   if (finishedNow) addXP(XP.chapter + (done && !prev.done ? XP.bookDone : 0));
   if (done) checkAchievements();
 }
@@ -316,6 +327,7 @@ export function renderReader(view, meta, book, ch) {
       await speakText(list[current].textContent.replace(/\s+/g, ' ').trim());
     }
     if (playing && current >= list.length) {
+      bumpQuest('listen');
       if (ch < total - 1) { sessionStorage.setItem('lf:autoplay', '1'); location.hash = `#/read/${meta.id}/${ch + 1}`; }
       else { playing = false; updateBtn(); }
     }
@@ -411,6 +423,7 @@ export function renderReader(view, meta, book, ch) {
     if (page < pages - 1) {
       go(page + 1);
       pageTurns++;
+      bumpQuest('pages');
       if (!store.isPremium() && pageTurns % ADS.pagesPerAd === 0) setTimeout(() => showInterstitial(), 320);
     } else if (ch < total - 1) location.hash = `#/read/${meta.id}/${ch + 1}`;
   };

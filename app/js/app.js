@@ -17,6 +17,7 @@ import { TIERS, PROMOTE, DEMOTE, weekKey, weekEndsIn, weekXP, tierIndex, leagues
 import { iconSvg } from './icons.js';
 import { renderAssistant } from './assistant.js';
 import { confetti } from './fun.js';
+import { remindersAvailable, enableReminders, disableReminders, scheduleReminders } from './reminders.js';
 import { billingReady, initBilling, getPlans, buy, restore, linkAccount, manageSubscriptions } from './billing.js';
 import { authConfigured, googleAvailable, appleAvailable, currentUser, signUpEmail, signInEmail, signInGoogle, signInApple, resetPassword, signOut, deleteAccount, authErrorKey } from './auth.js';
 import { watchForPremiumHour, initAds, showRewarded } from './ads.js';
@@ -456,18 +457,30 @@ function renderSettings() {
       <div class="seg">${['serif', 'sans'].map((f) => `<button class="${store.get('font') === f ? 'on' : ''}" data-font="${f}">${t(f === 'serif' ? 'fontSerif' : 'fontSans')}</button>`).join('')}</div>
       <label class="switch"><input type="checkbox" id="sot" ${store.get('speakOnTap') ? 'checked' : ''}><span>${t('speak')}</span></label>
     </div>
+    ${remindersAvailable() ? `<div class="card form">
+      <label class="switch"><input type="checkbox" id="rem" ${store.get('remindOn') ? 'checked' : ''}><span>${icon('timer')} ${t('remindTitle')}</span></label>
+      <label class="row-between tight rem-time ${store.get('remindOn') ? '' : 'off'}">${t('remindAt')}<input type="time" id="remt" value="${store.get('remindTime') || '19:00'}"></label>
+      <label>${t('dailyGoal')}<select id="goal">${[20, 50, 100, 150].map((g) => `<option value="${g}" ${store.get('dailyGoal') === g ? 'selected' : ''}>${g} XP · ${t('goal' + g)}</option>`).join('')}</select></label>
+    </div>` : `<div class="card form"><label>${t('dailyGoal')}<select id="goal">${[20, 50, 100, 150].map((g) => `<option value="${g}" ${store.get('dailyGoal') === g ? 'selected' : ''}>${g} XP · ${t('goal' + g)}</option>`).join('')}</select></label></div>`}
     <div class="card form">
       <button class="btn ghost" id="tut">${t('showTutorial')}</button>
       <button class="btn danger" id="reset">${t('resetAll')}</button>
       ${currentUser() ? `<button class="btn danger" id="delAcc">${t('deleteAccount')}</button>` : ''}
     </div>
-    <p class="about"><i class="logo">${LOGO_MARK}</i> Lesi 0.8<br>${t('aboutBooks')}<br><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></p>`;
+    <p class="about"><i class="logo">${LOGO_MARK}</i> Lesi 0.9<br>${t('aboutBooks')}<br><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></p>`;
   $('#signOut') && ($('#signOut').onclick = () => { signOut(); renderSettings(); });
   $('#delAcc') && ($('#delAcc').onclick = async () => { if (confirm(t('deleteConfirm'))) { await deleteAccount(); renderSettings(); } });
   $('#tl').onchange = (e) => store.set('targetLang', e.target.value);
   $('#ul').onchange = (e) => { store.set('uiLang', e.target.value); setUiLang(e.target.value); renderSettings(); renderTabbar(); selbarLabels(); };
   $('#fs').oninput = (e) => { store.set('fontSize', +e.target.value); $('#fsv').textContent = e.target.value + 'px'; applyTheme(); };
   $('#sot').onchange = (e) => store.set('speakOnTap', e.target.checked);
+  $('#goal').onchange = (e) => { store.set('dailyGoal', +e.target.value); scheduleReminders(); };
+  $('#rem') && ($('#rem').onchange = async (e) => {
+    if (e.target.checked) { if (!(await enableReminders())) { e.target.checked = false; toast(t('remindDenied')); } }
+    else await disableReminders();
+    $('.rem-time')?.classList.toggle('off', !e.target.checked);
+  });
+  $('#remt') && ($('#remt').onchange = (e) => { store.set('remindTime', e.target.value || '19:00'); scheduleReminders(); });
   view.onclick = (e) => {
     const b = e.target.closest('button');
     if (b?.dataset.th) { store.set('theme', b.dataset.th); applyTheme(); $$('.theme-dot').forEach((x) => x.classList.toggle('on', x === b)); }
@@ -547,6 +560,8 @@ let hydrateQueued = false;
 new MutationObserver(() => { if (hydrateQueued) return; hydrateQueued = true; requestAnimationFrame(() => { hydrateQueued = false; hydrateStickers(); }); }).observe(document.body, { childList: true, subtree: true });
 initAds();
 checkRevoked().catch(() => {});
+scheduleReminders().catch(() => {});
+document.addEventListener('visibilitychange', () => { if (document.hidden) scheduleReminders().catch(() => {}); });
 initBilling().then(() => store.get('account') && linkAccount(store.get('account').uid)).catch(() => {});
 settleLastWeek().then((r) => r && r.moved && toast(`<b>${t(r.moved > 0 ? 'promoted' : 'demoted')}</b>`)).catch(() => {});
 

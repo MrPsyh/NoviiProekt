@@ -21,6 +21,8 @@ const DEFAULTS = {
   xp: 0,
   xpToday: { date: null, xp: 0 },
   dailyGoal: 50, // XP на день
+  remindOn: false, remindTime: '19:00', // нагадування
+  quests: null, // завдання дня
   perfect: 0, // тренувань без помилок
   spoken: 0, // правильно вимовлених фраз
   ratings: {}, // bookId -> 1..5

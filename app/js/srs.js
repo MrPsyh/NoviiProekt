@@ -2,6 +2,7 @@
 // Правильна відповідь переносить слово в наступну коробку й відкладає повторення,
 // помилка повертає в коробку 0 (повторити сьогодні ж).
 import * as store from './store.js';
+import { bumpQuest } from './quests.js';
 
 const DAY = 86_400_000;
 const INTERVALS = [0, 1, 3, 7, 16, 35].map((d) => d * DAY);
@@ -12,12 +13,14 @@ export function addWord({ de, tr, alts = [], context = '', bookId = null }) {
   if (exists) return false;
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   store.update('vocab', (v) => [{ id, de, tr, alts, context, bookId, at: Date.now(), box: 0, due: Date.now(), seen: 0, ok: 0 }, ...v]);
+  bumpQuest('words');
   return true;
 }
 export const hasWord = (de) => store.get('vocab').some((v) => v.de.toLowerCase() === de.toLowerCase());
 export function removeWord(id) { store.update('vocab', (v) => v.filter((w) => w.id !== id)); }
 
 export function grade(id, correct) {
+  bumpQuest('cards');
   store.update('vocab', (list) =>
     list.map((w) => {
       if (w.id !== id) return w;

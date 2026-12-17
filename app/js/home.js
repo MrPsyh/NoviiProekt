@@ -10,6 +10,7 @@ import { LOGO_MARK } from './stickers.js';
 import { TIERS, tierIndex, weekXP } from './leagues.js';
 import { wordOfDay, nextSaying, saveWordOfDay, confetti } from './fun.js';
 import { toast } from './ui.js';
+import { todayQuests, questLabel, QUEST_ICON, CHEST_XP } from './quests.js';
 
 export function topStats(flag = true) {
   const { level } = levelInfo();
@@ -57,6 +58,7 @@ export async function renderHome(view) {
       </div>
     </section>
 
+    ${questsCard()}
     <a class="card league-card" href="#/league"><span class="lc-ic tier-${TIERS[tierIndex()].id}">${icon('trophy')}</span>
       <div><b>${t('tier_' + TIERS[tierIndex()].id)} ${t('league')}</b><small>${weekXP()} XP · ${t('thisWeek')}</small></div><span class="chev">${icon('chevron-right')}</span></a>
     <section class="card streak-card">
@@ -103,4 +105,16 @@ export async function renderHome(view) {
       if (saveWordOfDay()) { toast(`<b>${t('savedToCards')}</b>`); confetti(40); } else toast(t('alreadyInCards'));
     }
   };
+}
+
+function questsCard() {
+  const q = todayQuests();
+  const done = q.items.filter((it) => it.n >= it.goal).length;
+  return `<section class="card quests">
+    <div class="row-between tight"><b>${t('questsTitle')}</b><span class="q-chest ${q.chest ? 'open' : ''}">${icon('gift')} ${done}/3 · +${CHEST_XP} XP</span></div>
+    ${q.items.map((it) => `<div class="quest ${it.n >= it.goal ? 'done' : ''}">
+      <span class="q-ic q-${it.kind}">${icon(it.n >= it.goal ? 'check' : QUEST_ICON[it.kind])}</span>
+      <div class="q-body"><div class="row-between tight"><span>${esc(questLabel(it))}</span><small class="muted">${Math.min(it.n, it.goal)}/${it.goal}</small></div>
+      <div class="q-bar"><div style="width:${Math.min(100, (it.n / it.goal) * 100)}%"></div></div></div></div>`).join('')}
+  </section>`;
 }
