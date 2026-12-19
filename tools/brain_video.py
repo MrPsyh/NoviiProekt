@@ -96,7 +96,22 @@ for fi in range(NF):
     # 2) background pixels go mosaic on kicks
     blk = 1 + (6 + 22 * kick) * (1.0 if drop else 0.5) * (kick > 0.08)
     bg = pixelate(flowed, blk) if blk > 2 else flowed
-    out = bg.astype(np.float32) * (1 - subj_soft) + frame.astype(np.float32) * subj_soft
+    # Alice drifts gently (like the Rei reference): soft wobble + horizontal slice shifts + slight RGB fringe
+    a = (2.0 + 4.0 * lw + 6.0 * kick) * (1.3 if drop else 1.0)
+    sdx = a * np.sin(yy / 45 + phase * 1.7) + 0.5 * a * np.sin(yy / 14 - phase * 2.3)
+    sdy = 0.4 * a * np.sin(xx / 55 + phase * 1.2)
+    if hat > 0.15:
+        rr = np.random.default_rng(1000 + hi)
+        rowoff = np.zeros(H, np.float32)
+        for _ in range(rr.integers(3, 8)):
+            y0 = rr.integers(300, 980); h0 = rr.integers(4, 36)
+            rowoff[y0:y0 + h0] = rr.choice([-1, 1]) * rr.uniform(6, 26) * hat
+        sdx = sdx + rowoff[:, None]
+    alice = cv2.remap(frame, (xx + sdx).astype(np.float32), (yy + sdy).astype(np.float32),
+                      cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+    k = int(round(1 + 4 * max(hat, kick * 0.6)))
+    alice[:, :, 2] = np.roll(alice[:, :, 2], k, 1); alice[:, :, 0] = np.roll(alice[:, :, 0], -k, 1)
+    out = bg.astype(np.float32) * (1 - subj_soft) + alice.astype(np.float32) * subj_soft
 
     # 3) colourful pixels crawl forward over the figure in blocks on hits
     cover = max(hat, kick * 0.8) * (1.0 if drop else 0.55)
