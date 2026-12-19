@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Почему вылетает Dota 2</title>
+<meta name="claude:search" content="Интерактивный помощник по вылетам Dota 2 из-за графики. Отмечаешь, когда игра падает, какая у тебя видеокарта и что запущено рядом, и получаешь план лечения по шагам и готовую строку параметров запуска. Тёмная каменная тема с красным акцентом, похоже на чек-лист техподдержки.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3ede6,#14100e);--card:light-dark(#fff,#201a17);--ink:light-dark(#1d1512,#efe6dd);--mute:light-dark(#6b5c54,#a8988d);--line:light-dark(#e1d6cc,#3a302b);--red:light-dark(#b3201a,#e5483c);--gold:light-dark(#8a6a1c,#d6ad52)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:linear-gradient(160deg,#3a0d0a,#14100e 70%);color:#f4e9df;padding:40px 16px 34px}
+header div,main{max-width:1240px;margin:0 auto}
+h1,h2{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,52px)}
+header p{max-width:62ch;color:#d4c3b6;margin:12px 0 0}
+main{padding:24px 16px 48px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:24px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+h2{font-size:26px;margin-bottom:14px}
+fieldset{border:0;margin:0 0 18px;padding:0}
+legend{font-weight:600;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{position:relative}
+.chips input{position:absolute;opacity:0;inset:0;margin:0}
+.chips span{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;cursor:pointer;user-select:none}
+.chips input:checked+span{background:var(--red);border-color:var(--red);color:#fff}
+.chips input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
+ol{list-style:none;padding:0;margin:0;counter-reset:s}
+ol li{counter-increment:s;display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+ol li:first-child{border-top:0}
+ol li::before{content:counter(s);width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--line);font-weight:600}
+ol li.top::before{background:var(--red);color:#fff}
+ol b{display:block}
+ol p{margin:4px 0 0;color:var(--mute)}
+.why{font-size:13px;color:var(--gold);margin-top:4px}
+.launch{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:6px}
+.launch code{flex:1 1 200px;font-size:17px;font-weight:600;color:var(--red)}
+button{font:inherit;min-height:44px;padding:8px 16px;border-radius:10px;border:0;background:var(--red);color:#fff;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.hint{font-size:14px;color:var(--mute);margin:0 0 18px}
+.tool{grid-column:1/-1}
+.tool ul{margin:8px 0 0;padding-left:20px}
+.tool li{margin:4px 0}
+</style>
+</head>
+<body>
+<header><div>
+<h1>Почему вылетает Dota 2</h1>
+<p>Отметь, как именно падает игра, — справа сразу появится план лечения по порядку: от самого вероятного виновника к редким.</p>
+</div></header>
+<main>
+<section>
+<h2>Что происходит</h2>
+<form id="f">
+<fieldset><legend>Когда вылетает?</legend><div class="chips" id="when"></div></fieldset>
+<fieldset><legend>Видеокарта</legend><div class="chips" id="gpu"></div></fieldset>
+<fieldset><legend>Режим отрисовки сейчас</legend><div class="chips" id="api"></div></fieldset>
+<fieldset><legend>Что ещё про тебя верно</legend><div class="chips" id="ext"></div></fieldset>
+</form>
+</section>
+<section>
+<h2>План лечения</h2>
+<p class="hint">Параметры запуска: Steam → Библиотека → Dota 2 → ПКМ → Свойства → Общие → Параметры запуска.</p>
+<div class="launch"><code id="opts"></code><button id="copy" type="button">Скопировать</button></div>
+<p class="hint" id="copied" aria-live="polite"></p>
+<ol id="steps"></ol>
+</section>
+<section class="tool">
+<h2>Скрипт, который сделает это за тебя</h2>
+<p>В репозитории лежит <b>dota-fix/run.bat</b> — двойной клик, и откроется меню:</p>
+<ul>
+<li><b>Диагностика</b> — читает журнал Windows и показывает, какой модуль ронял dota2.exe (драйвер NVIDIA/AMD/Intel, Vulkan, оверлей и т.д.), сколько раз сбрасывался видеодрайвер, сколько лет драйверу.</li>
+<li><b>Стабильный профиль графики</b> — переводит в «окно без рамки» и выключает тяжёлые эффекты, предварительно делая копию video.txt.</li>
+<li><b>Очистка кэша шейдеров</b> — Steam, DirectX, NVIDIA, AMD, Intel.</li>
+<li><b>Параметры запуска</b> с лимитом FPS под твой монитор — сразу в буфер обмена.</li>
+<li><b>TdrDelay</b> — увеличивает таймаут видеодрайвера, чтобы краткое подвисание не роняло игру.</li>
+<li><b>Проверка файлов</b> игры через Steam.</li>
+</ul>
+</section>
+</main>
+<script>
+{
+const Q={
+ when:{type:'radio',items:[['load','При запуске / загрузке'],['start','В начале катки'],['mid','Посреди катки'],['tab','При Alt+Tab'],['freeze','Зависает, чёрный экран']]},
+ gpu:{type:'radio',items:[['nv','NVIDIA'],['amd','AMD'],['intel','Intel (встройка)'],['?','Не знаю']]},
+ api:{type:'radio',items:[['dx11','DirectX 11'],['vk','Vulkan'],['?','Не знаю']]},
+ ext:{type:'checkbox',items:[['tdr','Писало «драйвер перестал отвечать»'],['ovl','Discord / Afterburner / OBS'],['oc','Разгонял видеокарту'],['laptop','Ноутбук'],['hot','Сильно греется, шумит'],['old','Драйвер давно не обновлял']]}
+};
+for(const [k,q] of Object.entries(Q)){
+ document.getElementById(k).innerHTML=q.items.map(([v,t],i)=>`<label><input type="${q.type}" name="${k}" id="${k}-${i}" value="${v}"${q.type=='radio'&&i==(k=='when'?2:q.items.length-1)?' checked':''}><span>${t}</span></label>`).join('');
+}
+const S=[
+ {t:'Обнови драйвер видеокарты начисто',p:g=>`${g.gpu=='nv'?'Скачай свежий Game Ready с сайта NVIDIA':g.gpu=='amd'?'Скачай свежий Adrenalin с сайта AMD':g.gpu=='intel'?'Скачай драйвер с сайта Intel (не через Windows Update)':'Скачай драйвер с сайта производителя карты'}, перед установкой удали старый через DDU в безопасном режиме. Если вылеты начались сразу после обновления — наоборот, откатись на прошлую версию.`,s:g=>4+(g.ext.old?4:0)+(g.ext.tdr?3:0)+(g.when=='mid'?2:0),w:g=>g.ext.old?'ты давно не обновлял драйвер':''},
+ {t:'Переключи режим отрисовки',p:g=>g.api=='vk'?'Сейчас Vulkan — он у многих падает. Поставь -dx11 (уже в строке выше).':g.api=='dx11'?'Сейчас DirectX 11 и всё равно падает — попробуй Vulkan (-vulkan уже в строке выше). Не помогло — верни -dx11.':'Начни с -dx11 (уже в строке выше): это самый стабильный вариант. Не помогло — попробуй -vulkan.',s:g=>3+(g.api=='vk'?5:0)+(g.when=='load'||g.when=='start'?3:0),w:g=>g.api=='vk'?'Vulkan — частая причина':''},
+ {t:'Поставь «окно без рамки»',p:()=>'Настройки → Видео → Режим экрана → «Окно без рамки». Полноэкранный режим часто ломается при сворачивании и уведомлениях.',s:g=>2+(g.when=='tab'?9:0)+(g.when=='freeze'?2:0),w:g=>g.when=='tab'?'падает при Alt+Tab':''},
+ {t:'Ограничь FPS',p:()=>'Без лимита видеокарта молотит на 100% даже в меню, греется и сбрасывает драйвер. +fps_max уже в строке выше — ставь частоту своего монитора.',s:g=>3+(g.ext.hot?5:0)+(g.ext.laptop?3:0)+(g.ext.tdr?2:0)+(g.when=='mid'?2:0),w:g=>g.ext.hot?'карта перегревается':''},
+ {t:'Сними разгон видеокарты',p:()=>'В MSI Afterburner нажми Reset или выключи разгон в фирменной утилите. Даже стабильный в тестах разгон может ронять Dota.',s:g=>g.ext.oc?11:0,w:()=>'ты разгонял карту'},
+ {t:'Выключи оверлеи',p:()=>'Оверлей Steam (Свойства игры → Общие), внутриигровой оверлей Discord, RivaTuner/Afterburner, OBS-захват игры, оверлей GeForce/Adrenalin. Их хуки — частая причина падений.',s:g=>1+(g.ext.ovl?8:0)+(g.when=='load'?1:0),w:g=>g.ext.ovl?'запущены программы с оверлеем':''},
+ {t:'Увеличь TdrDelay до 8 секунд',p:()=>'Windows считает драйвер зависшим через 2 секунды и сбрасывает его — игра падает. Скрипт (пункт 6) поставит 8 секунд, нужна перезагрузка.',s:g=>(g.ext.tdr?8:1)+(g.when=='freeze'?3:0),w:g=>g.ext.tdr?'было сообщение о сбросе драйвера':''},
+ {t:'Очисти кэш шейдеров',p:()=>'Битый кэш даёт вылеты на загрузке и при появлении героев/эффектов. Скрипт (пункт 4) почистит Steam, DirectX и кэш драйвера.',s:g=>2+(g.when=='load'||g.when=='start'?5:0),w:g=>g.when=='load'||g.when=='start'?'падает на загрузке':''},
+ {t:'Проверь целостность файлов',p:()=>'Steam → Dota 2 → Свойства → Установленные файлы → Проверить целостность. Ничего не ломает, занимает пару минут.',s:g=>2+(g.when=='load'?4:0),w:()=>''},
+ {t:'Запускай на дискретной видеокарте',p:()=>'Параметры Windows → Дисплей → Графика → dota2.exe → «Высокая производительность». Ноутбук держи на зарядке, план питания — «Максимальная производительность».',s:g=>(g.ext.laptop?9:0)+(g.gpu=='intel'?6:0),w:g=>g.ext.laptop?'ноутбук':''},
+ {t:'Почисти от пыли и проверь температуру',p:()=>'Под нагрузкой видеокарта не должна быть выше ~85 °C. Посмотреть можно в диспетчере задач (вкладка «Производительность»).',s:g=>(g.ext.hot?7:0)+(g.when=='freeze'?3:0),w:g=>g.ext.hot?'сильный нагрев':''}
+];
+const read=()=>{const fd=new FormData(document.getElementById('f'));return{when:fd.get('when'),gpu:fd.get('gpu'),api:fd.get('api'),ext:Object.fromEntries(fd.getAll('ext').map(v=>[v,1]))}};
+const draw=()=>{
+ const g=read();
+ const api=g.api=='dx11'?'-vulkan':'-dx11';
+ document.getElementById('opts').textContent=`${api} -novid +fps_max ${g.ext.laptop||g.ext.hot?60:144}`;
+ const list=S.map(x=>({...x,score:x.s(g)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,8);
+ document.getElementById('steps').innerHTML=list.map((x,i)=>`<li class="${i<3?'top':''}"><div><b>${x.t}</b><p>${x.p(g)}</p>${x.w(g)?`<div class="why">Почему высоко: ${x.w(g)}</div>`:''}</div></li>`).join('');
+};
+document.getElementById('f').addEventListener('change',draw);
+document.getElementById('copy').addEventListener('click',async()=>{
+ const m=document.getElementById('copied');
+ try{await navigator.clipboard.writeText(document.getElementById('opts').textContent);m.textContent='Скопировано. Вставь в параметры запуска Dota 2.'}catch(e){m.textContent='Не вышло скопировать — выдели строку и нажми Ctrl+C.'}
+});
+draw();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
