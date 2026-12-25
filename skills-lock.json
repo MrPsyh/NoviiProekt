@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "imagegen": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "350968bf5dda3bf1261fe5c6af570ca79cf25252cbb3ddd0d5dfe91cd516885d",
+      "skillPath": "skills/.system/imagegen/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
